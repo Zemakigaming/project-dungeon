@@ -6315,7 +6315,7 @@ ov('Double Blade',[dblBlade(5,7)],[dblBlade(8,10)]);
 ov('Overstride',[{t:'searchPlay',n:1}],[{t:'searchPlay'},fnOp(async P=>{ ensureDeck(P); /* v1.1.82 USER RULE 'an Exhaust card is a card': 2nd card may be Exhaust */ const o=P.deck.slice(); if(!o.length) return; const ch=await ask(P,{kind:'card',prompt:'Overstride+: เลือกการ์ดใบที่ 2 เข้ามือ',options:o,purpose:'take'}); const t=ch||o[0]; P.deck.splice(P.deck.indexOf(t),1); P.hand.push(t); })]);
 
 /* ===================== v1.1.88 RANGER CLASS (sheet 'Project Dungeon - Ranger Class Ideas', FINAL 2026-10-29) =====================
-   Mark (m.mark): +1 dmg per hit from any hero (Attack hits, Snare and Companion damage), max 1 per enemy, gone at 0 HP / death / room end.
+   Mark (m.mark / m.mkN): Marks stack; each Mark = +1 dmg per hit from any hero (Attack hits, Snare and Companion damage). Gone at 0 HP / death / room end. v1.1.101: applying a Mark to an already-Marked enemy adds +1 stack (except card/item text that explicitly Marks only if unmarked, e.g. Calm Breath).
    Far = target 2+ spaces away (Manhattan). Snare (G.snares): placed on an empty space within printed range, triggers when an enemy enters it
    (walk or push/pull), then removed; heroes never trigger it; not an Attack (only Mark +1 and Perfect Kill). v1.1.95: unlimited per hero; every Snare deals RG_SNARE_BASE (4) + Sharpened Stakes / Rhodan bonuses (v1.1.100: Steel Jaws -> Snap Back: Move 0..2/3 per trigger) (Trapmaster: range +2/+3, draw 1 once per turn on trigger).
    Companion: v1.1.92 figures on the board (see CSTAT block). */
@@ -6334,12 +6334,13 @@ const rgBotLike=P=>!!(P.bot||((HEADLESS||SIM.on)&&!globalThis.__askHook));
 /* v1.1.97 USER RULE: Marks stack (m.mkN); each Mark = +1 dmg per hit; Mark-consuming/removing cards take 1 Mark at a time */
 const rgMkN=m=>m&&m.mark?(m.mkN||1):0;
 function rgUnmark1(m){ if(!m||!m.mark) return; m.mkN=rgMkN(m)-1; if(m.mkN<=0){ m.mark=0; m.mkN=0; } }
-async function rgAddMark(P,m,why){ if(!m||m.hp<=0||m.undying||!m.mark) return false; m.mkN=rgMkN(m)+1; log(`🎯 ${P.name} ติด Mark เพิ่มให้ ${m.name} (รวม ${m.mkN})${why?' ('+why+')':''}`,'sys');
+async function rgMark(P,m,why){ if(!m||m.hp<=0||m.undying) return false;
+  if(m.mark){ m.mkN=rgMkN(m)+1; log(`🎯 ${P.name} ติด Mark เพิ่มให้ ${m.name} (รวม ${m.mkN})${why?' ('+why+')':''}`,'sys'); }
+  else { m.mark=P.id+1; m.mkN=1; log(`🎯 ${P.name} ติด Mark ให้ ${m.name} (รวม 1)${why?' ('+why+')':''}`,'sys'); }
   const hi=bv(P,"Hunter's Instinct",3,5); if(hi) await gainShield(P,hi); return true; }
-async function rgMark(P,m,why){ if(!m||m.hp<=0||m.undying||m.mark) return false; m.mark=P.id+1; m.mkN=1; log(`🎯 ${P.name} ติด Mark ให้ ${m.name}${why?' ('+why+')':''}`,'sys');
-  const hi=bv(P,"Hunter's Instinct",3,5); if(hi) await gainShield(P,hi); return true; }
-async function rgPickMark(P,pool,n,prompt,mandatory){ let k=0; for(let i=0;i<n;i++){ const opts=pool().filter(m=>m.hp>0&&!m.undying&&!m.mark); if(!opts.length) break;
-    const ch=await ask(P,{kind:'mon',prompt:`${prompt}${n>1?` (${i+1}/${n})`:''}`,options:opts,purpose:'rgMark',cancel:(i>0||!mandatory)?'ไม่เลือก':undefined}); if(!ch) break; if(await rgMark(P,ch)) k++; } return k; }
+async function rgAddMark(P,m,why){ return rgMark(P,m,why); } /* v1.1.101: stacking is the default; alias kept */
+async function rgPickMark(P,pool,n,prompt,mandatory){ let k=0; const used=new Set(); for(let i=0;i<n;i++){ const opts=pool().filter(m=>m.hp>0&&!m.undying&&!used.has(m.uid)); if(!opts.length) break;
+    const ch=await ask(P,{kind:'mon',prompt:`${prompt}${n>1?` (${i+1}/${n})`:''}`,options:opts,purpose:'rgMark',cancel:(i>0||!mandatory)?'ไม่เลือก':undefined}); if(!ch) break; used.add(ch.uid); if(await rgMark(P,ch)) k++; } return k; }
 async function rgPlaceSnare(P,cells,spec,prompt){
   const opts=cells.filter(c=>rgEmptyP(P,c.x,c.y)); if(!opts.length){ log('🪢 ไม่มีช่องว่างให้วางบ่วง','warn'); return null; }
   const ch=await ask(P,{kind:'cell',prompt:prompt||`เลือกช่องวางบ่วงดัก (${rgSnareDmg(P,spec)} ดาเมจ)`,options:opts,purpose:'rgSnare',spec}); if(!ch) return null;
@@ -6371,7 +6372,7 @@ function rgBonus(P,m,d,op,ctx,est){ if(!P||P.isMon||!m) return 0; let b=0;
   const atk=!!op.isAtk, proj=atk&&isProj(P,op);
   if(atk&&proj&&m.mark&&P.hero.name==='Juliana Regalia'){ const mx=P.heroUp?2:1; P.pinSet=P.pinSet||new Set(); if((P.pinN||0)<mx&&!P.pinSet.has(m.uid)){ if(P.heroUp) b+=2; if(!est){ P.pinN=(P.pinN||0)+1; P.pinSet.add(m.uid); ctx._pin=m; } } }
   if(d+b>0){
-    if(m.mark&&(atk||op.markOk)){ const mb=rgMkN(m); b+=mb+((atk&&hasItem(P,'Violet Trident'))?1:0); if(!est) log(`🎯 Mark ×${mb}: ${m.name} โดน +${mb} ดาเมจ`,'sys'); }
+    if(m.mark&&(atk||op.markOk)){ const mb=rgMkN(m), vx=(atk&&hasItem(P,'Violet Trident'))?1:0; b+=mb+vx; if(!est) log(`🎯 Mark ×${mb}: ${m.name} โดน +${mb+vx} ดาเมจ${vx?' (Violet Trident)':''}`,'sys'); }
     /* v1.1.92 crit removed from Ranger: Calm Breath / Apex Predator+ are flat damage now */
     if(atk&&proj&&P.calm){ const cb=m.mark?P.calm.m:P.calm.n; b+=cb; if(!est){ if(!m.mark) ctx._calmMark=m; log(`Calm Breath: +${cb} ดาเมจ${m.mark?' (เป้าติด Mark)':' แล้วติด Mark เป้าหมาย'}`,'sys'); P.calm=null; } }
     if(m.mark&&buffLv(P,'Apex Predator')===2&&!P.apexHit){ b+=2; if(!est){ P.apexHit=true; log('Apex Predator+: +2 ดาเมจ (โดนศัตรูติด Mark ครั้งแรกในเทิร์น)','sys'); } }
@@ -6382,11 +6383,11 @@ function rgCri(P,m,op,ctx){ let c=0; if(op.criFor) c+=op.criFor(P,m)||0; return 
 async function rgAfterHit(P,m,op,ctx,real){ if(!P||P.isMon) return;
   if(ctx&&ctx._calmMark===m){ ctx._calmMark=null; if(m.hp>0&&!m.mark) await rgMark(P,m,'Calm Breath'); }
   if(ctx&&ctx._pin===m){ ctx._pin=null; if(m.hp>0){ m.pinned=true; log(`📌 ${P.name}: ${m.name} ถูกตรึง — เดินไม่ได้ในเฟส Monster ถัดไป`,'sys'); } }
-  if(op.isAtk&&isProj(P,op)&&rgFar(P,m)&&hasItem(P,'Frostline Javelin')&&!P.frostUsed&&m.hp>0&&!m.mark){ P.frostUsed=true; await rgMark(P,m,'Frostline Javelin'); }
+  if(op.isAtk&&isProj(P,op)&&rgFar(P,m)&&hasItem(P,'Frostline Javelin')&&!P.frostUsed&&m.hp>0){ P.frostUsed=true; await rgMark(P,m,'Frostline Javelin'); }
   if(m.hp<=0) await rgOnDown(m); }
 async function rgOnDown(m){ if(!m||!m.mark) return; m.mark=0; m.mkN=0; m.pinned=false;
-  for(const H of G.players){ if(H.hp<=0||!hasItem(H,'Duskthorn Lance')) continue; const pool=rgLive().filter(o=>o!==m&&!o.mark&&dist(o,m)<=3); if(!pool.length) continue;
-    const ch=await ask(H,{kind:'mon',prompt:'Duskthorn Lance: ย้าย Mark ไปศัตรูในระยะ 3 ช่อง?',options:pool,purpose:'rgMark',cancel:'ไม่ย้าย'}); if(ch){ ch.mark=H.id+1; ch.mkN=1; log(`Duskthorn Lance: ย้าย Mark ไป ${ch.name}`,'sys'); } break; } }
+  for(const H of G.players){ if(H.hp<=0||!hasItem(H,'Duskthorn Lance')) continue; const pool=rgLive().filter(o=>o!==m&&dist(o,m)<=3); if(!pool.length) continue;
+    const ch=await ask(H,{kind:'mon',prompt:'Duskthorn Lance: ย้าย Mark ไปศัตรูในระยะ 3 ช่อง?',options:pool,purpose:'rgMark',cancel:'ไม่ย้าย'}); if(ch){ await rgMark(H,ch,'Duskthorn Lance'); } break; } }
 /* Companions */
 /* v1.1.92 COMPANION FIGURES (Thongchai pt361u/pt362u, Ranger sheet): each Companion Buff places its own figure on an empty space adjacent
    to the hero (player picks; no empty space = card can't be played). Any number, duplicates = separate figures. HP Hawk 4/6, Owl 4/6, Wolf 10/14,
@@ -6445,7 +6446,7 @@ async function compTakeMonHit(m,f,dmg,def){ await compHurt(f,dmg); if(f.hp<=0) r
 async function rgStartTurn(P){ P.pinN=0; P.pinSet=new Set(); P.apexHit=false; P.frostUsed=false; P.blueUsed=false; P.calm=null;
   if(P.roomTurn===1){
     if(P.hero.name==='Rhodan Forgehart'){ const n=P.heroUp?2:1; for(let i=0;i<n;i++) if(!await rgPlaceSnare(P,rgWithin(P,3),{free:1},`Rhodan: วางบ่วงดักฟรี ${n>1?`${i+1}/${n} `:''}ในระยะ 3 ช่อง (${rgSnareDmg(P,{})} ดาเมจ)`)) break; }
-    if(hasItem(P,'Gloomspike Lance')){ const pool=rgLive().filter(m=>!m.mark); if(pool.length){ const far=pool.reduce((a,b)=>dist(b,P)>dist(a,P)?b:a); await rgMark(P,far,'Gloomspike Lance'); } } }
+    if(hasItem(P,'Gloomspike Lance')){ const pool=rgLive(); if(pool.length){ const far=pool.reduce((a,b)=>dist(b,P)>dist(a,P)?b:a); await rgMark(P,far,'Gloomspike Lance'); } } }
   if(buffLv(P,'Apex Predator')) await rgPickMark(P,rgLive,1,'Apex Predator: ติด Mark ศัตรู 1 ตัว',true); }
 async function rgEndTurn(P){ await rgCompAct(P); P.calm=null; for(const m of allMons()) if(m.openB&&m.openB.pid===P.id) delete m.openB; }
 async function rgBlue(P,ox,oy,adjBefore){ if(!hasItem(P,'Bluesteel Cuirass')||P.blueUsed||!adjBefore.size) return; const left=allMons().filter(m=>adjBefore.has(m.uid)&&m.hp>0&&dist(m,P)>1); if(!left.length) return;
@@ -6455,7 +6456,7 @@ const rgDirAway=(m,P)=>{ const dx=m.x-P.x,dy=m.y-P.y; return Math.abs(dx)>=Math.
 function rgBotChoose(P,req){ const o=req.options; if(!o||!o.length) return null; const ms=rgLive();
   const best=(arr,f)=>arr.reduce((a,b)=>f(b)>f(a)?b:a);
   switch(req.purpose){
-    case 'rgMark': return best(o,m=>(singleTargets(P,{t:'atk',mode:'single',proj:true}).includes(m)?6:0)+m.atk*0.8+Math.min(m.hp,25)/4+(m.lv==='Boss'?4:m.lv==='Elite'?2:0)-dist(m,P)*0.2);
+    case 'rgMark': return best(o,m=>(singleTargets(P,{t:'atk',mode:'single',proj:true}).includes(m)?6:0)+m.atk*0.8+Math.min(m.hp,25)/4+(m.lv==='Boss'?4:m.lv==='Elite'?2:0)-dist(m,P)*0.2+(m.mark?rgMkN(m)*0.35:1.2));
     case 'rgUnmark': return best(o,m=>-m.hp);
     case 'rgHit': { const d=req.dmg||0; const k=o.filter(m=>m.hp+m.shield<=d+1); if(k.length) return best(k,m=>m.atk); return best(o,m=>m.atk*2-m.hp/5); }
     case 'rgSnare': case 'rgMoveTo': { if(!ms.length) return o[0]; const sc=c=>{ let s=0; for(const m of ms){ const det=dist(m,c)+dist(c,P)-dist(m,P); s+=Math.max(0,4-det)*(m.def&&m.def.ak==='melee'?1.5:1)-dist(m,c)*0.4; } return s-dist(c,P)*0.2+(dist(c,P)===1?1:0); }; return best(o,sc); }
@@ -6471,17 +6472,17 @@ function rgBotChoose(P,req){ const o=req.options; if(!o||!o.length) return null;
     case 'rgYes': return o.find(x=>x.v)||o[0];
     default: return o[0]; } }
 /* evaluation helpers for bots */
-const rgEvMark=n=>P=>{ const um=rgLive().filter(m=>!m.mark).length; if(!um) return -1; return Math.min(n,um)*(2.2+P.hand.filter(h=>h.key!=='EXH'&&DEF[h.key].type==='attack').length*0.5); };
+const rgEvMark=n=>P=>{ const live=rgLive(); if(!live.length) return -1; const um=live.filter(m=>!m.mark).length; const per=2.2+P.hand.filter(h=>h.key!=='EXH'&&DEF[h.key].type==='attack').length*0.5; return Math.min(n,live.length)*(um?per:per*0.65); };
 const rgMarkOp=FAC((n,prompt,pool)=>({t:'fn',f:async P=>{ await rgPickMark(P,pool?()=>pool(P):rgLive,n,prompt,true); },ev:rgEvMark(n)}));
 const rgFarCnt=P=>rgLive().filter(m=>rgFar(P,m)).length;
 const rgPA=(dmg,x)=>Object.assign({t:'atk',dmg,mode:'single',proj:true},x||{});
 /* v1.1.93 pkg D helpers */
 const rgPdNear=m=>DIRS.some(([dx,dy])=>!inB(m.x+dx,m.y+dy)||isObs(m.x+dx,m.y+dy));
 /* v1.1.96 USER RULE: Hunter's Mark — player always chooses: Mark 1 enemy anywhere OR gain the extra Shield (regardless of existing Marks) */
-const rgHM=FAC(sh=>({t:'fn',f:async P=>{ const un=rgLive().filter(m=>!m.mark&&!m.undying); let v;
-  if(rgBotLike(P)) v=(un.length&&!rgLive().some(m=>m.mark))?'mark':'sh';
+const rgHM=FAC(sh=>({t:'fn',f:async P=>{ const un=rgLive().filter(m=>!m.undying); let v;
+  if(rgBotLike(P)) v=un.length?'mark':'sh';
   else { const opts=[]; if(un.length) opts.push({label:'ติด Mark ศัตรู 1 ตัว (ที่ใดก็ได้) / Mark 1 enemy',v:'mark'}); opts.push({label:`ได้รับโล่เพิ่ม ${sh} / Gain ${sh} extra Shield`,v:'sh'}); const ch=await ask(P,{kind:'opt',forcePrompt:true,prompt:"Hunter's Mark: เลือก 1 อย่าง",options:opts,purpose:'rgHM'}); v=ch?ch.v:'sh'; }
-  if(v==='mark'&&un.length) await rgPickMark(P,rgLive,1,"Hunter's Mark: ติด Mark ศัตรู 1 ตัว (ที่ใดก็ได้)",true); else { log(`Hunter's Mark: ได้ Shield เพิ่ม ${sh}`,'sys'); await gainShield(P,sh); } },ev:P=>(rgLive().some(m=>!m.mark)&&!rgLive().some(m=>m.mark))?rgEvMark(1)(P):sh*0.8}));
+  if(v==='mark'&&un.length) await rgPickMark(P,rgLive,1,"Hunter's Mark: ติด Mark ศัตรู 1 ตัว (ที่ใดก็ได้)",true); else { log(`Hunter's Mark: ได้ Shield เพิ่ม ${sh}`,'sys'); await gainShield(P,sh); } },ev:P=>rgLive().length?rgEvMark(1)(P):sh*0.8}));
 const rgRS=(d,b)=>({t:'atk',dmg:d,mode:'single',adj:true,dmgFor:(P,m,c,x)=>m.mark?x+b:x,after:async(P,m,ctx)=>{ if(!ctx.wasMarked||ctx._rs) return; ctx._rs=true; if(m.hp>0&&m.mark){ rgUnmark1(m); log(`Retreating Shot: ลบ 1 Mark ของ ${m.name}`,'sys'); } await draw(P,1); }});
 const rgFade=FAC((r,sh)=>({t:'fn',f:async P=>{ const ms=rgLive().filter(m=>m.mark&&dist(m,P)<=r); if(!ms.length) return; const t=await ask(P,{kind:'mon',prompt:`Fade Back: ลบ 1 Mark ของศัตรู 1 ตัว เพื่อได้ Shield +${sh} และจั่ว 1 ใบ?`,options:ms,purpose:'rgUnmark',cancel:'ไม่ลบ'}); if(!t) return; rgUnmark1(t); log(`Fade Back: ลบ 1 Mark ของ ${t.name}`,'sys'); await gainShield(P,sh); await draw(P,1); },ev:P=>rgLive().some(m=>m.mark&&dist(m,P)<=r)?sh+1:0}));
 /* ---- cards ---- */
@@ -6584,7 +6585,7 @@ const rgReset=FAC(n=>({t:'fn',f:async P=>{ for(let i=0;i<n;i++){ const ss=rgSnar
 ov('Reset the Trap|RS',[rgReset(1),{t:'draw',n:1}],[rgReset(2),{t:'draw',n:1}]);
 ov('Trapline|RS',[rgSnareOp(3,2,{})],[rgSnareOp(3,99,{})]);
 function rgEvAtk(P,op){ try{ const base=val(op.dmg,P,{x:1})||0; let s=0;
-  if(op.mode==='all'&&op.tf){ const all=monsters(P); const ok=all.filter(m=>op.tf(P,m)); s-=(all.length-ok.length)*(base+P.str); s+=ok.filter(m=>!m.mark).length*(op.after?1.5:0); return s; }
+  if(op.mode==='all'&&op.tf){ const all=monsters(P); const ok=all.filter(m=>op.tf(P,m)); s-=(all.length-ok.length)*(base+P.str); s+=ok.reduce((a,m)=>a+(m.mark?1:1.5),0)*(op.after?1:0); return s; }
   const tg=singleTargets(P,op); if(!tg.length) return 0;
   if(op.dmgFor) s+=Math.max(...tg.map(m=>op.dmgFor(P,m,{},base)-base));
   if(tg.some(m=>m.mark)) s+=1; if(op.after) s+=1.5; return s; }catch(e){ return 0; } }
@@ -8225,7 +8226,7 @@ function lineClear(a,b){ if(a.x!==b.x&&a.y!==b.y) return false; const dx=Math.si
    stored as a path reference, RNG state (RS.s/RS.n) + UID + CFG settings included. Checkpoint G.ck tells runGame where to resume:
    {at:'rest'} start of a room's Rest/Market · {at:'battle',i,newRound} before hero i's turn (i=players.length → monster phase) ·
    {at:'turn',i} inside hero i's turn waiting for an action (manual save). */
-const SAVE_VER=1, APP_VER='1.1.100', SAVE_KEY='pd_save';
+const SAVE_VER=1, APP_VER='1.1.101', SAVE_KEY='pd_save';
 let _SPATH=null;
 function _staticPaths(){ if(_SPATH) return _SPATH; _SPATH=new Map();
   const roots={D:typeof D!=='undefined'?D:null,DEF:typeof DEF!=='undefined'?DEF:null,MON,DUNGEONS,MARKET,STARTER,CLASSBOX,ITEMS:typeof ITEMS!=='undefined'?ITEMS:null};
@@ -11268,16 +11269,24 @@ if(!HEADLESS){
   const _rows=RUNS.rows.bind(RUNS); RUNS.rows=function(box){ const n=_rows(box); try{ const L=this.list(); box.querySelectorAll('.rnRow').forEach((row,i)=>{ const e=L[i]; if(e&&e.who){ const t=row.querySelector('.rnTeam'); if(t) t.textContent=`👤 ${e.who} · ${e.team}${e.me?' (คุณ)':''}`; } }); }catch(e){} return n; };
 }
 
-/* v1.1.88 Ranger board UI: Snare tiles (cells), Mark 🎯 + pin 📌 badges on monster tokens (free lower corners, no overlap with ⚔/🛡/☠/💫/HP) */
+/* v1.1.88 Ranger board UI: Snare tiles (cells), Mark 🎯 + pin 📌 badges on monster tokens (no overlap with ⚔/🛡/☠/💫/HP)
+   v1.1.101: large 🎯N Mark badge at bottom-right + gold ring; badge is in #rgmkLayer (z-index 8, above all sprites) so front figures cannot cover it (t470u); pin stays top-right of center */
 (function(){ if(typeof document==='undefined') return;
   const st=document.createElement('style'); st.textContent=`
   .cell.rgsnare{box-shadow:inset 0 0 0 3px #9be07a,inset 0 0 14px #2f6b3a}
   .cell .rgsn{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);font-size:calc(var(--cs) * .38);filter:drop-shadow(0 0 3px #000);pointer-events:none}
   .cell .rgsn b{position:absolute;right:-.9em;bottom:-.5em;font-size:10px;font-weight:700;background:#1f4a3a;color:#d9ffcc;border:1px solid #9be07a;border-radius:6px;padding:0 3px;line-height:13px;white-space:nowrap}
-  .tok .rgmk{position:absolute;left:50%;top:-22px;transform:translateX(-105%);z-index:3;font-size:15px;line-height:18px;padding:0 3px;border-radius:8px;background:linear-gradient(#e0b43a,#8a5a10);border:1px solid #ffe08a;box-shadow:0 2px 4px #000;pointer-events:none}
-  .tok .rgpin{position:absolute;left:50%;top:-22px;transform:translateX(5%);z-index:3;font-size:15px;line-height:18px;padding:0 3px;border-radius:8px;background:linear-gradient(#6a8fd0,#2a3f73);border:1px solid #bcd3ff;box-shadow:0 2px 4px #000;pointer-events:none}
-  .tok .rgsnh{position:absolute;right:-2px;bottom:2px;z-index:4;font-size:18px;line-height:18px;padding:0 3px;border-radius:8px;background:#1f4a3a;border:1px solid #9be07a;pointer-events:none}
-  .tok.mon.rgmarked img{box-shadow:0 0 0 2px #ffd34a,0 0 10px #ffb400}`;
+  /* v1.1.101 t470u: do NOT set z-index on the token (that creates a stacking context and lets front-row sprites cover the badge). Ring stays on the token at floor level. Badge lives in #rgmkLayer above every sprite. */
+  .tok.mon.rgmarked::after{content:'';position:absolute;inset:-7px;border-radius:50%;border:4px solid #ffe14d;box-shadow:0 0 0 3px #c44a00,0 0 18px 5px #ffb000,inset 0 0 10px rgba(255,200,40,.55);pointer-events:none;z-index:1;animation:rgmkPulse 1.15s ease-in-out infinite}
+  .tok.mon.rgmarked.rgmk2::after{border-color:#ff9a1a;box-shadow:0 0 0 3px #9a2200,0 0 22px 6px #ff7a00,inset 0 0 12px rgba(255,140,20,.65)}
+  @keyframes rgmkPulse{0%,100%{opacity:1;transform:scale(1)}50%{opacity:.82;transform:scale(1.04)}}
+  body.nofx .tok.mon.rgmarked::after{animation:none}
+  #rgmkLayer{position:absolute;inset:0;z-index:8;pointer-events:none;overflow:visible}
+  #rgmkLayer .rgmk{position:absolute;transform:translate(-100%,-100%);z-index:1;display:flex;align-items:center;justify-content:center;min-width:clamp(26px,calc(var(--cs)*.48),40px);height:clamp(26px,calc(var(--cs)*.48),40px);padding:0 5px;border-radius:999px;background:linear-gradient(#ffe14d,#e07000);border:2px solid #fff;box-shadow:0 0 0 2px #8a2a00,0 3px 8px #000;color:#1a0800;font:800 clamp(13px,calc(var(--cs)*.28),20px)/1 Kanit,sans-serif;letter-spacing:-.02em;pointer-events:auto;white-space:nowrap}
+  #rgmkLayer .rgmk .rgmkI{font-size:clamp(16px,calc(var(--cs)*.34),24px);line-height:1;filter:drop-shadow(0 1px 1px #000)}
+  #rgmkLayer .rgmk .rgmkN{margin-left:1px;-webkit-text-stroke:.4px #fff;text-shadow:0 1px 0 #fff,0 0 3px #000}
+  .tok .rgpin{position:absolute;left:50%;top:-26px;transform:translateX(20%);z-index:3;font-size:clamp(16px,calc(var(--cs)*.3),22px);line-height:1;padding:2px 4px;border-radius:8px;background:linear-gradient(#6a8fd0,#2a3f73);border:1px solid #bcd3ff;box-shadow:0 2px 4px #000;pointer-events:none}
+  .tok .rgsnh{position:absolute;right:-2px;bottom:2px;z-index:4;font-size:18px;line-height:18px;padding:0 3px;border-radius:8px;background:#1f4a3a;border:1px solid #9be07a;pointer-events:none}`;
   document.head.appendChild(st);
   const ini=n=>(n||'').split(' ').map(w=>w[0]).join('').slice(0,2);
   const _rb=UI.renderBoard; UI.renderBoard=function(){ const r=_rb.apply(this,arguments); try{ if(!G||!G.W) return r;
@@ -11288,9 +11297,20 @@ if(!HEADLESS){
       el.title=`🪢 บ่วงดัก (Snare) ของ ${nm}\nศัตรูที่เข้าช่องนี้: ดาเมจ ${typeof rgSnareDmg==='function'?rgSnareDmg(G.players.find(p=>p.id===s.pid),s):4}${s.poison?' ☠'+s.poison:''}${s.stun?' 💫Stun':''}${s.mark?' 🎯Mark':''}${s.push?' ผลัก '+s.push:''}${s.net?' หยุดเดิน (Net)':''} แล้วบ่วงหายไป\nถ้าเดินเข้ามาในเทิร์นของมัน: จบเทิร์นทันที / Enemy moving in on its turn ends its turn\nฮีโร่ไม่โดนบ่วง วางใต้ตัวฮีโร่ของคุณได้ / Heroes are unaffected; can be placed under your own hero`; }
     /* v1.1.96: Snare under a hero -> 🪢 badge on the hero token (cell icon is hidden by the figure) */
     document.querySelectorAll('#toks .tok.hero').forEach(el=>{ el.querySelectorAll('.rgsnh').forEach(e=>e.remove()); const k=el.dataset.k; if(S.some(s=>key(s.x,s.y)===k)){ el.insertAdjacentHTML('beforeend','<span class="rgsnh" title="บ่วงดักใต้ฮีโร่ / Snare under hero">🪢</span>'); } });
+    document.querySelectorAll('#toks .tok.mon .rgmk').forEach(e=>e.remove());
+    const bd=document.getElementById('board'); let layer=document.getElementById('rgmkLayer');
+    if(bd){ if(!layer){ layer=document.createElement('div'); layer.id='rgmkLayer'; bd.appendChild(layer); } layer.innerHTML=''; layer.style.setProperty('--cs',(this.cellPx||60)+'px'); }
     for(const m of allMons()){ const el=document.querySelector(`#toks .tok.mon[data-k="${key(m.x,m.y)}"]`); if(!el) continue;
-      el.querySelectorAll('.rgmk,.rgpin').forEach(e=>e.remove()); el.classList.toggle('rgmarked',!!m.mark);
-      if(m.mark) el.insertAdjacentHTML('beforeend','<div class="rgmk" title="🎯 Mark: โดนดาเมจ +1 จากการโจมตี/บ่วง/คู่หู">🎯</div>');
+      el.querySelectorAll('.rgpin').forEach(e=>e.remove());
+      const n=typeof rgMkN==='function'?rgMkN(m):(m.mark?(m.mkN||1):0);
+      el.classList.toggle('rgmarked',!!m.mark); el.classList.toggle('rgmk2',n>=2);
+      if(n>0){ const tip='🎯 Mark ×'+n+': โดนดาเมจ +'+n+' ต่อการโจมตี/บ่วง/คู่หู / +'+n+' damage per hit';
+        if(layer){ const cs=this.cellPx||el.offsetWidth||60; const b=document.createElement('div'); b.className='rgmk'; b.title=tip; b.dataset.k=key(m.x,m.y);
+          b.innerHTML='<span class="rgmkI">🎯</span><span class="rgmkN">'+n+'</span>';
+          const l=el.offsetLeft, t=el.offsetTop, w=el.offsetWidth, h=el.offsetHeight;
+          b.style.left=(l+w+8)+'px'; b.style.top=(t+h+8)+'px';
+          layer.appendChild(b); }
+        el.title=(el.title?el.title.split('\n').filter(function(l){return l.indexOf('🎯 Mark')!==0;}).join('\n')+'\n':'')+tip; }
       if(m.pinned) el.insertAdjacentHTML('beforeend','<div class="rgpin" title="📌 ถูกตรึง: เดินไม่ได้ในเฟสมอนสเตอร์นี้">📌</div>'); }
   }catch(e){} return r; };
 })();
