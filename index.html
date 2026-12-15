@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 <html lang="th"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Project Dungeon v1.1.102</title>
+<title>Project Dungeon v1.1.103</title>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=Kanit:wght@400;600&family=Sarabun:wght@400;600&display=swap" rel="stylesheet">
 <style>
 :root{--bg:#141820;--pan:#1f2531;--pan2:#283040;--ink:#e8ecf3;--mut:#9aa6b8;--gold:#f3c45b;--atk:#e0564f;--trk:#4fa3e0;--buf:#9b6be0;--exh:#666}
@@ -5305,7 +5305,7 @@ html.pdOv #mainMenu .mmBg,html.pdOv #mainMenu .mmStage{visibility:hidden}
    "th": "เทิร์นละครั้ง เมื่อการโจมตี [โพรเจกไทล์] ของคุณโดนศัตรูที่ติด Mark ศัตรูตัวนั้นจะเดินไม่ได้ในเฟสมอนสเตอร์ถัดไป (แต่ยังโจมตีได้ถ้ามีฮีโร่อยู่ในระยะ)",
    "uen": "Twice per turn (each on a different enemy): when your [Projectile] Attack hits a Marked enemy, it deals +2 damage and that enemy cannot move during the next monster phase (it can still attack if a hero is in its range).",
    "uth": "เทิร์นละ 2 ครั้ง (คนละตัว): เมื่อการโจมตี [โพรเจกไทล์] ของคุณโดนศัตรูที่ติด Mark สร้างความเสียหาย +2 และศัตรูตัวนั้นจะเดินไม่ได้ในเฟสมอนสเตอร์ถัดไป (แต่ยังโจมตีได้ถ้ามีฮีโร่อยู่ในระยะ)",
-   "hp": 20,
+   "hp": 25,
    "cls": "Ranger",
    "box": "Ranger/Sharpshooter Box"
   }
@@ -5998,7 +5998,7 @@ const HEROGUIDE={
  "Laura Emberlyn": "สายตีวงกว้าง ถ้าโจมตีครั้งเดียวโดนศัตรูมากกว่า 1 ตัว ทุกตัวนั้นจะโดนดาเมจเพิ่มอีก 3 (อัปเกรดแล้ว 5) เน้นการ์ดที่ตีหลายเป้า แล้วรอจังหวะให้มอนรวมกลุ่มกัน คลาส 2 Sorcerer มีการ์ดโจมตีหลายเป้าเยอะที่สุด รองลงมาคือ Fighter",
  "Evelyn Mercantalis": "สายวางแผน เปิดการ์ดใบบนสุดของเด็คไว้และเล่นใบนั้นได้ เหมือนมีการ์ดในมือเพิ่มอีก 1 ใบ (อัปเกรดแล้วใบนั้นค่าร่าย -1 แต่ไม่ต่ำกว่า 1) ดูใบบนสุดก่อนเสมอแล้วค่อยตัดสินใจว่าจะเล่นอะไร HP 30 อึดพอตัว คลาส 2 Wizard ช่วยเรื่องมานาและการผลักศัตรู",
  "Rhodan Forgehart": "สายวางกับดัก เริ่มห้องได้บ่วงดักฟรี 1 อัน (ดาเมจ 4) และบ่วงทุกอันแรงขึ้น +1 วางบ่วงขวางทางที่มอนต้องเดินมาหา แล้วยิงไกลด้วย Quick Shot ใช้ Spring the Trap / Trapper's Finale ระเบิดบ่วงใส่ศัตรูที่อยู่ข้างๆ HP 30 ยืนได้ค่อนข้างทน คลาส 2 ที่เข้ากันคือ Warrior (โล่ช่วยยืนรอให้มอนเดินเข้าบ่วง)",
- "Juliana Regalia": "สายติด Mark แล้วตรึง เมื่อยิงโพรเจกไทล์โดนศัตรูที่ติด Mark มันจะเดินไม่ได้ในเฟสมอนสเตอร์ถัดไป (เทิร์นละครั้ง) ติด Mark ด้วย Hunter's Mark ก่อน แล้วยิงจากระยะไกลให้มอนเดินเข้ามาไม่ถึง HP 20 ต่ำ ต้องรักษาระยะห่างเสมอ คลาส 2 ที่เข้ากันคือ Sorcerer (เวทระยะไกลเสริมดาเมจตอนมอนถูกตรึง)"
+ "Juliana Regalia": "สายติด Mark แล้วตรึง เมื่อยิงโพรเจกไทล์โดนศัตรูที่ติด Mark มันจะเดินไม่ได้ในเฟสมอนสเตอร์ถัดไป (เทิร์นละครั้ง) ติด Mark ด้วย Hunter's Mark ก่อน แล้วยิงจากระยะไกลให้มอนเดินเข้ามาไม่ถึง HP 25 ไม่สูง ต้องรักษาระยะห่างเสมอ คลาส 2 ที่เข้ากันคือ Sorcerer (เวทระยะไกลเสริมดาเมจตอนมอนถูกตรึง)"
 };</script>
 <script>'use strict';
 /* ===== Project Dungeon — engine ===== */
@@ -8336,7 +8336,7 @@ function lineClear(a,b){ if(a.x!==b.x&&a.y!==b.y) return false; const dx=Math.si
    stored as a path reference, RNG state (RS.s/RS.n) + UID + CFG settings included. Checkpoint G.ck tells runGame where to resume:
    {at:'rest'} start of a room's Rest/Market · {at:'battle',i,newRound} before hero i's turn (i=players.length → monster phase) ·
    {at:'turn',i} inside hero i's turn waiting for an action (manual save). */
-const SAVE_VER=1, APP_VER='1.1.102', SAVE_KEY='pd_save';
+const SAVE_VER=1, APP_VER='1.1.103', SAVE_KEY='pd_save';
 let _SPATH=null;
 function _staticPaths(){ if(_SPATH) return _SPATH; _SPATH=new Map();
   const roots={D:typeof D!=='undefined'?D:null,DEF:typeof DEF!=='undefined'?DEF:null,MON,DUNGEONS,MARKET,STARTER,CLASSBOX,ITEMS:typeof ITEMS!=='undefined'?ITEMS:null};
