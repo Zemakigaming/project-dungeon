@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 <html lang="th"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Project Dungeon v1.1.103</title>
+<title>Project Dungeon v1.1.104</title>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=Kanit:wght@400;600&family=Sarabun:wght@400;600&display=swap" rel="stylesheet">
 <style>
 :root{--bg:#141820;--pan:#1f2531;--pan2:#283040;--ink:#e8ecf3;--mut:#9aa6b8;--gold:#f3c45b;--atk:#e0564f;--trk:#4fa3e0;--buf:#9b6be0;--exh:#666}
@@ -1014,7 +1014,7 @@ html.pdOv #mainMenu .mmBg,html.pdOv #mainMenu .mmStage{visibility:hidden}
   <div class="sBg"><div class="mmFog f1"></div><div class="mmFog f2"></div><div class="sEmbers"></div><div class="sVig"></div></div>
   <div class="sMain">
   <div class="sLeft">
-   <div class="sBrand"><img id="sLogo" alt="Project Dungeon"><div><h1 class="sTitle">Project Dungeon</h1><div class="sSub">ตั้งค่าทุกอย่างในหน้านี้ แล้วกดเริ่มผจญภัย</div><div class="sVer">v1.1.92 — Digital Prototype · ศิลป์จาก Synchro Horizon</div></div></div>
+   <div class="sBrand"><img id="sLogo" alt="Project Dungeon"><div><h1 class="sTitle">Project Dungeon</h1><div class="sSub">ตั้งค่าทุกอย่างในหน้านี้ แล้วกดเริ่มผจญภัย</div><div class="sVer"><span class="appVer"></span> — Digital Prototype · ศิลป์จาก Synchro Horizon</div></div></div>
    <div class="sSec sHeroSec" id="sHeroSec"><div class="sSecHead"><h3 class="sH">🦸 เลือกฮีโร่</h3><div class="sSeatTabs" id="sSeatTabs"></div><span class="sPageNo" id="sPageNo"></span></div>
     <div class="sPager"><button type="button" class="sArrow l" id="sPrev" aria-label="ฮีโร่ก่อนหน้า">‹</button><div class="sViewport" id="sViewport"><div class="sTrack" id="sHeroTrack"></div></div><button type="button" class="sArrow r" id="sNext" aria-label="ฮีโร่ถัดไป">›</button></div></div>
    <div class="sRow2">
@@ -5301,10 +5301,10 @@ html.pdOv #mainMenu .mmBg,html.pdOv #mainMenu .mmStage{visibility:hidden}
   },
   {
    "name": "Juliana Regalia",
-   "en": "Once per turn, when your [Projectile] Attack hits a Marked enemy, that enemy cannot move during the next monster phase (it can still attack if a hero is in its range).",
-   "th": "เทิร์นละครั้ง เมื่อการโจมตี [โพรเจกไทล์] ของคุณโดนศัตรูที่ติด Mark ศัตรูตัวนั้นจะเดินไม่ได้ในเฟสมอนสเตอร์ถัดไป (แต่ยังโจมตีได้ถ้ามีฮีโร่อยู่ในระยะ)",
-   "uen": "Twice per turn (each on a different enemy): when your [Projectile] Attack hits a Marked enemy, it deals +2 damage and that enemy cannot move during the next monster phase (it can still attack if a hero is in its range).",
-   "uth": "เทิร์นละ 2 ครั้ง (คนละตัว): เมื่อการโจมตี [โพรเจกไทล์] ของคุณโดนศัตรูที่ติด Mark สร้างความเสียหาย +2 และศัตรูตัวนั้นจะเดินไม่ได้ในเฟสมอนสเตอร์ถัดไป (แต่ยังโจมตีได้ถ้ามีฮีโร่อยู่ในระยะ)",
+   "en": "Your [Projectile] Attacks can target any Marked enemy, ignoring all targeting conditions.",
+   "th": "การโจมตี [โพรเจกไทล์] ของคุณเลือกศัตรูที่ติด Mark ตัวไหนก็ได้เป็นเป้าหมาย โดยไม่สนเงื่อนไขการเลือกเป้าหมายใดๆ",
+   "uen": "Your [Projectile] Attacks can target any Marked enemy, ignoring all targeting conditions. Your [Projectile] Attacks deal +2 damage to Marked enemies.",
+   "uth": "การโจมตี [โพรเจกไทล์] ของคุณเลือกศัตรูที่ติด Mark ตัวไหนก็ได้เป็นเป้าหมาย โดยไม่สนเงื่อนไขการเลือกเป้าหมายใดๆ และการโจมตี [โพรเจกไทล์] ใส่ศัตรูที่ติด Mark สร้างความเสียหาย +2",
    "hp": 25,
    "cls": "Ranger",
    "box": "Ranger/Sharpshooter Box"
@@ -5998,7 +5998,7 @@ const HEROGUIDE={
  "Laura Emberlyn": "สายตีวงกว้าง ถ้าโจมตีครั้งเดียวโดนศัตรูมากกว่า 1 ตัว ทุกตัวนั้นจะโดนดาเมจเพิ่มอีก 3 (อัปเกรดแล้ว 5) เน้นการ์ดที่ตีหลายเป้า แล้วรอจังหวะให้มอนรวมกลุ่มกัน คลาส 2 Sorcerer มีการ์ดโจมตีหลายเป้าเยอะที่สุด รองลงมาคือ Fighter",
  "Evelyn Mercantalis": "สายวางแผน เปิดการ์ดใบบนสุดของเด็คไว้และเล่นใบนั้นได้ เหมือนมีการ์ดในมือเพิ่มอีก 1 ใบ (อัปเกรดแล้วใบนั้นค่าร่าย -1 แต่ไม่ต่ำกว่า 1) ดูใบบนสุดก่อนเสมอแล้วค่อยตัดสินใจว่าจะเล่นอะไร HP 30 อึดพอตัว คลาส 2 Wizard ช่วยเรื่องมานาและการผลักศัตรู",
  "Rhodan Forgehart": "สายวางกับดัก เริ่มห้องได้บ่วงดักฟรี 1 อัน (ดาเมจ 4) และบ่วงทุกอันแรงขึ้น +1 วางบ่วงขวางทางที่มอนต้องเดินมาหา แล้วยิงไกลด้วย Quick Shot ใช้ Spring the Trap / Trapper's Finale ระเบิดบ่วงใส่ศัตรูที่อยู่ข้างๆ HP 30 ยืนได้ค่อนข้างทน คลาส 2 ที่เข้ากันคือ Warrior (โล่ช่วยยืนรอให้มอนเดินเข้าบ่วง)",
- "Juliana Regalia": "สายติด Mark แล้วตรึง เมื่อยิงโพรเจกไทล์โดนศัตรูที่ติด Mark มันจะเดินไม่ได้ในเฟสมอนสเตอร์ถัดไป (เทิร์นละครั้ง) ติด Mark ด้วย Hunter's Mark ก่อน แล้วยิงจากระยะไกลให้มอนเดินเข้ามาไม่ถึง HP 25 ไม่สูง ต้องรักษาระยะห่างเสมอ คลาส 2 ที่เข้ากันคือ Sorcerer (เวทระยะไกลเสริมดาเมจตอนมอนถูกตรึง)"
+ "Juliana Regalia": "สายติด Mark แล้วยิงได้ทุกที่ การโจมตีโพรเจกไทล์ของเธอเลือกศัตรูที่ติด Mark ตัวไหนก็ได้ ไม่ต้องอยู่แนวตรง ไม่โดนศัตรูหรือสิ่งกีดขวางบัง ไม่จำกัดระยะ ติด Mark ด้วย Hunter's Mark ก่อน แล้วยิงจากที่ปลอดภัย (อัปเกรด: โพรเจกไทล์ใส่ศัตรูที่ติด Mark +2) HP 25 ไม่สูง ต้องรักษาระยะห่างเสมอ คลาส 2 ที่เข้ากันคือ Sorcerer (เวทระยะไกลช่วยเก็บศัตรูที่ยังไม่ติด Mark)"
 };</script>
 <script>'use strict';
 /* ===== Project Dungeon — engine ===== */
@@ -6413,7 +6413,7 @@ async function rgSnareStep(m){ if(!m||!m.isMon||!G.snares||!G.snares.length||m.h
 /* damage-side hooks called from hitMon / hitEst (est=true: pure preview, nothing consumed) */
 function rgBonus(P,m,d,op,ctx,est){ if(!P||P.isMon||!m) return 0; let b=0;
   const atk=!!op.isAtk, proj=atk&&isProj(P,op);
-  if(atk&&proj&&m.mark&&P.hero.name==='Juliana Regalia'){ const mx=P.heroUp?2:1; P.pinSet=P.pinSet||new Set(); if((P.pinN||0)<mx&&!P.pinSet.has(m.uid)){ if(P.heroUp) b+=2; if(!est){ P.pinN=(P.pinN||0)+1; P.pinSet.add(m.uid); ctx._pin=m; } } }
+  if(atk&&proj&&m.mark&&julMarkAll(P)&&P.heroUp) b+=2; /* v1.1.104 Juliana (upgraded): +2 on EVERY [Projectile] Attack hit on a Marked enemy, no per-turn limit. Old once/twice-per-turn pin removed. */
   if(d+b>0){
     if(m.mark&&(atk||op.markOk)){ const mb=rgMkN(m), vx=(atk&&hasItem(P,'Violet Trident'))?1:0; b+=mb+vx; if(!est) log(`🎯 Mark ×${mb}: ${m.name} โดน +${mb+vx} ดาเมจ${vx?' (Violet Trident)':''}`,'sys'); }
     /* v1.1.92 crit removed from Ranger: Calm Breath / Apex Predator+ are flat damage now */
@@ -6425,7 +6425,6 @@ function rgBonus(P,m,d,op,ctx,est){ if(!P||P.isMon||!m) return 0; let b=0;
 function rgCri(P,m,op,ctx){ let c=0; if(op.criFor) c+=op.criFor(P,m)||0; return c; } /* v1.1.92: no Ranger card grants Cri any more */
 async function rgAfterHit(P,m,op,ctx,real){ if(!P||P.isMon) return;
   if(ctx&&ctx._calmMark===m){ ctx._calmMark=null; if(m.hp>0&&!m.mark) await rgMark(P,m,'Calm Breath'); }
-  if(ctx&&ctx._pin===m){ ctx._pin=null; if(m.hp>0){ m.pinned=true; log(`📌 ${P.name}: ${m.name} ถูกตรึง — เดินไม่ได้ในเฟส Monster ถัดไป`,'sys'); } }
   if(op.isAtk&&isProj(P,op)&&rgFar(P,m)&&hasItem(P,'Frostline Javelin')&&m.hp>0){ await rgMark(P,m,'Frostline Javelin'); } /* v1.1.102 sheet (cyan): no longer once per turn */
   if(m.hp<=0) await rgOnDown(m); }
 async function rgOnDown(m){ if(!m||!m.mark) return; const mkAll=rgMkN(m); m.mark=0; m.mkN=0; m.pinned=false;
@@ -6486,7 +6485,7 @@ async function rgCompAct(P){ for(const f of compsOf(P).slice()){ if(G.over) retu
 async function compTakeMonHit(m,f,dmg,def){ await compHurt(f,dmg); if(f.hp<=0) return;
   if(def&&def.poison) f.poison=(f.poison||0)+def.poison; if(def&&def.stun) f.stun=1;
   if(def&&def.push&&f.hp>0){ const dx=f.x-m.x,dy=f.y-m.y; const dir=Math.abs(dx)>=Math.abs(dy)?[Math.sign(dx),0]:[0,Math.sign(dy)]; for(let i=0;i<(+def.push||1);i++){ const nx=f.x+dir[0],ny=f.y+dir[1]; if(!inB(nx,ny)||isObs(nx,ny)||unitAt(nx,ny)) break; f.x=nx; f.y=ny; } } }
-async function rgStartTurn(P){ P.pinN=0; P.pinSet=new Set(); P.apexHit=false; P.frostUsed=false; P.blueUsed=false; P.calm=null;
+async function rgStartTurn(P){ P.apexHit=false; P.frostUsed=false; P.blueUsed=false; P.calm=null;
   if(P.roomTurn===1){
     if(P.hero.name==='Rhodan Forgehart'){ const n=P.heroUp?2:1; for(let i=0;i<n;i++) if(!await rgPlaceSnare(P,rgWithin(P,3),{free:1},`Rhodan: วางบ่วงดักฟรี ${n>1?`${i+1}/${n} `:''}ในระยะ 3 ช่อง (${rgSnareDmg(P,{})} ดาเมจ)`)) break; }
   }
@@ -6501,7 +6500,7 @@ const rgDirAway=(m,P)=>{ const dx=m.x-P.x,dy=m.y-P.y; return Math.abs(dx)>=Math.
 function rgBotChoose(P,req){ const o=req.options; if(!o||!o.length) return null; const ms=rgLive();
   const best=(arr,f)=>arr.reduce((a,b)=>f(b)>f(a)?b:a);
   switch(req.purpose){
-    case 'rgMark': return best(o,m=>(singleTargets(P,{t:'atk',mode:'single',proj:true}).includes(m)?6:0)+m.atk*0.8+Math.min(m.hp,25)/4+(m.lv==='Boss'?4:m.lv==='Elite'?2:0)-dist(m,P)*0.2+(m.mark?rgMkN(m)*0.35:1.2));
+    case 'rgMark': return best(o,m=>(julMarkAll(P)?6+(!m.mark&&!singleTargets(P,{t:'atk',mode:'single',proj:true}).includes(m)?1.5:0):(singleTargets(P,{t:'atk',mode:'single',proj:true}).includes(m)?6:0)) /* v1.1.104 Juliana: any Marked enemy is a Projectile target, so a Mark on an out-of-reach enemy unlocks it */+m.atk*0.8+Math.min(m.hp,25)/4+(m.lv==='Boss'?4:m.lv==='Elite'?2:0)-dist(m,P)*0.2+(m.mark?rgMkN(m)*0.35:1.2));
     case 'rgUnmark': return best(o,m=>-m.hp);
     case 'rgHit': { const d=req.dmg||0; const k=o.filter(m=>m.hp+m.shield<=d+1); if(k.length) return best(k,m=>m.atk); return best(o,m=>m.atk*2-m.hp/5); }
     case 'rgSnare': case 'rgMoveTo': { if(!ms.length) return o[0]; const sc=c=>{ let s=0; for(const m of ms){ const det=dist(m,c)+dist(c,P)-dist(m,P); s+=Math.max(0,4-det)*(m.def&&m.def.ak==='melee'?1.5:1)-dist(m,c)*0.4; } return s-dist(c,P)*0.2+(dist(c,P)===1?1:0); }; return best(o,sc); }
@@ -6949,7 +6948,7 @@ function hasAtkPart(ops){ return (ops||[]).some(o=>o&&(o.t==='atk'||(typeof o.f=
 function noTarget(P,c){ const d=DEF[c.key]; if(!d||c.key==='EXH'||G.phase!=='battle') return false; const ops=(c.up?d.opsU:d.opsN)||[]; if(hasMovePart(ops)) return false;
   if(!ops.length||!ops.every(o=>o&&typeof o==='object'&&o.t==='atk')) return false;
   const ms=allMons(); if(!ms.length) return true;
-  return ops.every(o=>{ const m=o.mode||'single'; if(m==='single'||m==='multi') return !singleTargets(P,o).length; if(m==='front'||m==='adjAll') return !adjEnemies(P).length; return false; }); }
+  return ops.every(o=>{ const m=o.mode||'single'; if(m==='single'||m==='multi') return !singleTargets(P,o).length&&!(P.ptok>0&&!isProj(P,o)&&projTargets(P,P.x,P.y).length); /* v1.1.104: a Projectile Token can make it a Projectile (same fallback as the attack code) */ if(m==='front'||m==='adjAll') return !adjEnemies(P).length; return false; }); }
 /* v1.1.7: "Remove N card from hand" counts too. v1.1.6: "Discard N" that comes BEFORE any draw on a card is a COST — needs N OTHER cards in hand to play */
 function discardCost(c){ const d=DEF[c.key]; if(!d||c.key==='EXH') return 0; const ops=(c.up?d.opsU:d.opsN)||[]; let n=0;
   for(const o of ops){ if(o.t==='draw'||o.t==='searchPlay'||o.t==='playTop') break; if(o.t==='discard'||o.t==='removeHand') n+=o.n||1; } return n; }
@@ -6973,13 +6972,17 @@ function rangeBonus(P,op){
   if(P.hero.name==='Darius Sunward'&&!op.proj&&op.mode==='single') r+=P.heroUp?2:1;
   return r;
 }
+/* v1.1.104 Juliana Regalia hero ability (sheet Hero row 23): her [Projectile] Attacks can target ANY Marked enemy, ignoring all targeting conditions
+   (no straight line, no first-enemy / obstacle blocking, no distance limit, any board). Bonus conditions such as Far still use the real distance. */
+const julMarkAll=P=>!!(P&&!P.isMon&&P.hero&&P.hero.name==='Juliana Regalia');
+function projTargets(P,fx,fy){ const s=new Set(lineTargets(P,fx,fy)); if(julMarkAll(P)) allMons().forEach(m=>{ if(m.mark&&m.hp>0) s.add(m); }); return [...s]; }
 function isProj(P,op){ return !!op.proj||buffLv(P,'Ballistics')>0||(hasItem(P,'Boomstick Flintlock')&&!P.atkPlayedTurn); }
 function singleTargets(P,op){
   if(op.mode==='any'||op.mode==='space') return op.tf?allMons().filter(m=>op.tf(P,m)):allMons(); /* v1.1.45 joined boards: a targeted 'any enemy' may be on the other board */
   const ms=allMons();
   const r=1+rangeBonus(P,op);
   let set=new Set(ms.filter(m=>dist(m,P)<=r));
-  if(isProj(P,op)) lineTargets(P,P.x,P.y).forEach(m=>set.add(m));
+  if(isProj(P,op)) projTargets(P,P.x,P.y).forEach(m=>set.add(m));
   let arr=[...set];
   if(op.adj) arr=arr.filter(m=>dist(m,P)===1);
   if(op.tf) arr=arr.filter(m=>op.tf(P,m));
@@ -7193,7 +7196,7 @@ function atkTargetsFrom(P,op,cell,ctx){ const sx=P.x,sy=P.y,sf=P.face; try{ P.x=
     if(op.mode==='adjAll'||(op.mode==='front'&&ctx&&ctx.moveAtk)) return ms.filter(m=>dist(m,P)===1);
     if(op.mode==='front') return ms.filter(m=>m.x===P.x+P.face[0]&&m.y===P.y+P.face[1]);
     if(op.mode==='cross') return lineTargets(P,P.x,P.y);
-    let t=singleTargets(P,op).filter(m=>m.hp>0); if(!t.length&&P.ptok>0&&!isProj(P,op)) t=lineTargets(P,P.x,P.y); return t;
+    let t=singleTargets(P,op).filter(m=>m.hp>0); if(!t.length&&P.ptok>0&&!isProj(P,op)) t=projTargets(P,P.x,P.y); return t;
   } finally { P.x=sx; P.y=sy; P.face=sf; } }
 async function stepMoves(P,n,min,opt={}){
   let moved=0;
@@ -7583,7 +7586,7 @@ async function doAttack(P,op,ctx){
   default: {
     for(let i=0;i<times;i++){ if(G.over) break;
       let t=(op.mode==='any'?allMons():singleTargets(P,op)).filter(m=>m.hp>0&&(!op.tf||op.tf(P,m))&&!(ctx&&ctx.excl&&ctx.excl.has(m.uid))); if(i===0&&ctx&&ctx.debt&&ctx.debt.kind==='tackle'){ const tt=t.filter(m=>m.uid===ctx.debt.uid); if(tt.length) t=tt; } /* v1.1.46 Tackle+ reduction used to afford: must hit the same target */
-      if(!t.length && P.ptok>0 && !proj){ const lt=lineTargets(P,P.x,P.y); if(lt.length){ P.ptok--; t=lt; hop.proj=true; log('ใช้ Projectile Token','sys'); } }
+      if(!t.length && P.ptok>0 && !proj){ const lt=projTargets(P,P.x,P.y); if(lt.length){ P.ptok--; t=lt; hop.proj=true; log('ใช้ Projectile Token','sys'); } }
       if(!t.length){ if(i===0) log('⏭ ข้ามการโจมตี — ไม่มีเป้าหมายในระยะ (ผลอื่นของการ์ด เช่น การเดิน ยังเกิดตามปกติ)','warn'); break; }
       let ch;
       if(i>0&&op.same&&targets[0]&&targets[0].hp>0) ch=targets[0]; /* v1.1.51 OWNER RULE: every hit of a multi-hit card picks its own target (dead targets drop out); only op.same (text says 'same target') keeps it */
@@ -8121,7 +8124,7 @@ const BOT = {
         case 'atk': { hasAtk=true; const dm=this.estDmg(P,op)+P.str+(c.pow||0); const times=(typeof op.times==='function'?op.times(P,{x:1}):op.times)||1;
           let tg=[]; if(op.mode==='adjAll') tg=allMons().filter(m=>dist(m,P)===1); else if(op.mode==='all') tg=monsters(P); else if(op.mode==='cross') tg=lineTargets(P,P.x,P.y);
           else if(op.mode==='front'){ const m=monAt(P.x+P.face[0],P.y+P.face[1]); tg=m?[m]:(hasMove?allMons().slice(0,1):[]); }
-          else tg=singleTargets(P,op); if(!tg.length&&P.ptok>0) tg=lineTargets(P,P.x,P.y);
+          else tg=singleTargets(P,op); if(!tg.length&&P.ptok>0) tg=projTargets(P,P.x,P.y);
           if(tg.length){ atkOK=true; const n=['adjAll','all','cross'].includes(op.mode)?tg.length:(op.mode==='multi'?Math.min(op.n,tg.length):1);
             const e=Math.max(dm,0)*times*n+(op.poison?val(op.poison,P,{xPaid:P.shard,movedThis:2,cnt:P.hand.length,x:1})*1.2*n:0)+(op.stun?4:0);
             s+=e; if(tg.some(m=>m.hp+m.shield<=dm*times)) s+=5; { const pk=tg.some(m=>hitEst(P,m,val(op.dmg,P,{xPaid:P.shard,movedThis:2,cnt:P.hand.length,x:1}),Object.assign({},op,{isAtk:true}),{}).perfect); if(pk) s+=(op.onPerfect?6:0)+(buffLv(P,'Momentum')?5:0)+1; } /* v1.1.77 Perfect Kill value */ if(tg.some(m=>isWeak(P,m,op))) s+=2; }
@@ -8336,7 +8339,7 @@ function lineClear(a,b){ if(a.x!==b.x&&a.y!==b.y) return false; const dx=Math.si
    stored as a path reference, RNG state (RS.s/RS.n) + UID + CFG settings included. Checkpoint G.ck tells runGame where to resume:
    {at:'rest'} start of a room's Rest/Market · {at:'battle',i,newRound} before hero i's turn (i=players.length → monster phase) ·
    {at:'turn',i} inside hero i's turn waiting for an action (manual save). */
-const SAVE_VER=1, APP_VER='1.1.103', SAVE_KEY='pd_save';
+const SAVE_VER=1, APP_VER='1.1.104', SAVE_KEY='pd_save';
 let _SPATH=null;
 function _staticPaths(){ if(_SPATH) return _SPATH; _SPATH=new Map();
   const roots={D:typeof D!=='undefined'?D:null,DEF:typeof DEF!=='undefined'?DEF:null,MON,DUNGEONS,MARKET,STARTER,CLASSBOX,ITEMS:typeof ITEMS!=='undefined'?ITEMS:null};
@@ -11445,5 +11448,8 @@ if(!HEADLESS){
     btn.textContent='ไปหน้าสรุปผล ▶'; const args=arguments, self=this;
     btn.onclick=()=>{ bar.remove(); _goD.apply(self,args); };
     bar.appendChild(msg); bar.appendChild(btn); document.body.appendChild(bar); return undefined; }; }
+
+/* v1.1.104: setup-screen version label comes from APP_VER (was hardcoded v1.1.92) */
+(function(){ if(typeof document==='undefined') return; const f=()=>document.querySelectorAll('.appVer').forEach(e=>e.textContent='v'+APP_VER); if(document.readyState==='loading') document.addEventListener('DOMContentLoaded',f); else f(); })();
 </script>
 </body></html>
