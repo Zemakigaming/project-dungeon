@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 <html lang="th"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Project Dungeon v1.1.105</title>
+<title>Project Dungeon v1.1.106</title>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=Kanit:wght@400;600&family=Sarabun:wght@400;600&display=swap" rel="stylesheet">
 <style>
 :root{--bg:#141820;--pan:#1f2531;--pan2:#283040;--ink:#e8ecf3;--mut:#9aa6b8;--gold:#f3c45b;--atk:#e0564f;--trk:#4fa3e0;--buf:#9b6be0;--exh:#666}
@@ -6381,6 +6381,10 @@ async function rgMark(P,m,why){ if(!m||m.hp<=0||m.undying) return false;
   if(m.mark){ m.mkN=rgMkN(m)+1; log(`🎯 ${P.name} ติด Mark เพิ่มให้ ${m.name} (รวม ${m.mkN})${why?' ('+why+')':''}`,'sys'); }
   else { m.mark=P.id+1; m.mkN=1; log(`🎯 ${P.name} ติด Mark ให้ ${m.name} (รวม 1)${why?' ('+why+')':''}`,'sys'); }
   /* v1.1.105: Hunter's Instinct redesigned (sheet Ranger row 17) as a Trick heal; old Mark -> Shield hook removed */ return true; }
+/* v1.1.106 USER RULE (Thongchai 2026-12-17): moving a Mark does not count as applying a new Mark. Dedicated move path: does NOT call rgMark (no 'ติด Mark' log, no future on-Mark trigger). */
+function rgMoveMark(P,from,to,n){ if(!to||to.hp<=0||to.undying||!(n>0)) return false;
+  if(to.mark){ to.mkN=rgMkN(to)+n; } else { to.mark=P.id+1; to.mkN=n; }
+  log(`🎯 ${P.name} ย้าย Mark ${n} อันจาก ${from?from.name:'?'} ไป ${to.name} (รวม ${to.mkN}) (Duskthorn Lance)`,'sys'); return true; }
 async function rgAddMark(P,m,why){ return rgMark(P,m,why); } /* v1.1.101: stacking is the default; alias kept */
 async function rgPickMark(P,pool,n,prompt,mandatory,strict){ let k=0; const used=new Set(); for(let i=0;i<n;i++){ const opts=pool().filter(m=>m.hp>0&&!m.undying&&!used.has(m.uid)); if(!opts.length) break;
     const ch=await ask(P,{kind:'mon',prompt:`${prompt}${n>1?` (${i+1}/${n})`:''}`,options:opts,purpose:'rgMark',cancel:strict?undefined:((i>0||!mandatory)?'ไม่เลือก':undefined)}); if(!ch) break; used.add(ch.uid); if(await rgMark(P,ch)) k++; } return k; }
@@ -6430,7 +6434,7 @@ async function rgAfterHit(P,m,op,ctx,real){ if(!P||P.isMon) return;
   if(m.hp<=0) await rgOnDown(m); }
 async function rgOnDown(m){ if(!m||!m.mark) return; const mkAll=rgMkN(m); m.mark=0; m.mkN=0; m.pinned=false;
   for(const H of G.players){ if(H.hp<=0||!hasItem(H,'Duskthorn Lance')) continue; const pool=rgLive().filter(o=>o!==m&&dist(o,m)<=3); if(!pool.length) continue;
-    const ch=await ask(H,{kind:'mon',prompt:'Duskthorn Lance: ย้าย Mark ทั้งหมด ('+mkAll+') ไปศัตรูในระยะ 3 ช่อง?',options:pool,purpose:'rgMark',cancel:'ไม่ย้าย'}); if(ch){ for(let i=0;i<mkAll;i++) await rgMark(H,ch,'Duskthorn Lance'); } break; } } /* v1.1.102 sheet (cyan): move ALL its Marks (was 1) */
+    const ch=await ask(H,{kind:'mon',prompt:'Duskthorn Lance: ย้าย Mark ทั้งหมด ('+mkAll+') ไปศัตรูในระยะ 3 ช่อง?',options:pool,purpose:'rgMark',cancel:'ไม่ย้าย'}); if(ch){ rgMoveMark(H,m,ch,mkAll); } /* v1.1.106: moved Marks are not newly applied */ break; } } /* v1.1.102 sheet (cyan): move ALL its Marks (was 1) */
 /* Companions */
 /* v1.1.92 COMPANION FIGURES (Thongchai pt361u/pt362u, Ranger sheet): each Companion Buff places its own figure on an empty space adjacent
    to the hero (player picks; no empty space = card can't be played). Any number, duplicates = separate figures. HP Hawk 4/6, Owl 4/6, Wolf 10/14,
@@ -8345,7 +8349,7 @@ function lineClear(a,b){ if(a.x!==b.x&&a.y!==b.y) return false; const dx=Math.si
    stored as a path reference, RNG state (RS.s/RS.n) + UID + CFG settings included. Checkpoint G.ck tells runGame where to resume:
    {at:'rest'} start of a room's Rest/Market · {at:'battle',i,newRound} before hero i's turn (i=players.length → monster phase) ·
    {at:'turn',i} inside hero i's turn waiting for an action (manual save). */
-const SAVE_VER=1, APP_VER='1.1.105', SAVE_KEY='pd_save';
+const SAVE_VER=1, APP_VER='1.1.106', SAVE_KEY='pd_save';
 let _SPATH=null;
 function _staticPaths(){ if(_SPATH) return _SPATH; _SPATH=new Map();
   const roots={D:typeof D!=='undefined'?D:null,DEF:typeof DEF!=='undefined'?DEF:null,MON,DUNGEONS,MARKET,STARTER,CLASSBOX,ITEMS:typeof ITEMS!=='undefined'?ITEMS:null};
@@ -9135,7 +9139,7 @@ if(typeof document!=='undefined'){
 KW.push({id:'Coin',en:'Coins?',th:'เหรียญ',def:"ได้ 2 Coins เลือกใช้ได้ Heal 5, Trash 1 Card, Upgrade การ์ด 1 ใบ, ซื้อการ์ด Action, ซื้อ Item หรือเอาการ์ด Basic Action Card ของอาชีพเรา 1 ใบ ฟรี (ดูวิธีการใช้ Market Board ได้ที่หน้า…)",enDef:'Currency for the Rest-Phase Market (Heal 5, Trash, Upgrade, buy card/Item). Prices rise each use.',rb:true}); kwBuildRe();
 /* v1.1.91 Ranger keywords */
 KW.push({id:'Companion',en:'Companions?',th:'คู่หู',def:'การ์ด Buff: เมื่อเล่น วางตัวคู่หูบนช่องว่างที่ติดกับคุณ (คุณเลือกช่องเอง; ไม่มีช่องว่าง = เล่นไม่ได้); มีได้หลายตัว; ทุกครั้งที่จบเทิร์นของคุณ คุณบังคับคู่หูเดินได้สูงสุดตามค่า เดิน (คุณเลือกเองว่าไปไหน; เดินปกติ ยกเว้นเหยี่ยวที่เดินผ่านได้ทุกช่อง) แล้วใช้แอคชันของมัน (ถ้ามี); มี HP ตามที่การ์ดระบุ; ศัตรูมองเป็นสมาชิกทีมฮีโร่และโจมตีได้; ขวางศัตรู ฮีโร่เดินผ่านได้แต่หยุดทับไม่ได้; ไม่รับโล่/ฮีล; ตาย = การ์ด Buff ลงกองทิ้ง; จบห้องออกจากกระดาน',enDef:'Buff: when played, place its figure on an empty space adjacent to you (you choose; no empty space = cannot play). Any number allowed. At the end of each of your turns you may move it up to its Move (you choose where; walking, except the Hawk, which moves through any space), then it uses its Action (if it has one). HP as printed. Enemies treat it as a hero-team member and can attack it; it blocks enemies; heroes pass through but cannot stop on it; no Shields/healing; when it dies its Buff card goes to your discard pile; leaves the board at room end',rb:true},
- {id:'Mark',en:'Mark(?:ed|s)?',th:'ติด Mark',def:'ศัตรูที่ติด Mark รับความเสียหาย +1 ต่อ Mark ทุกครั้งที่โดนฮีโร่ตี (การโจมตี, บ่วงดัก, คู่หู); ติดซ้อนได้ (แต่ละ Mark +1); การ์ดที่ใช้/ลบ Mark เอาออกทีละ 1; หายเมื่อตาย หรือจบห้อง',enDef:'A Marked enemy takes +1 damage per Mark from every hero hit (attacks, Snares, Companions). Marks stack; cards that consume/remove a Mark take 1 at a time; gone on death or at room end.',rb:true},
+ {id:'Mark',en:'Mark(?:ed|s)?',th:'ติด Mark',def:'ศัตรูที่ติด Mark รับความเสียหาย +1 ต่อ Mark ทุกครั้งที่โดนฮีโร่ตี (การโจมตี, บ่วงดัก, คู่หู); ติดซ้อนได้ (แต่ละ Mark +1); การ์ดที่ใช้/ลบ Mark เอาออกทีละ 1; หายเมื่อตาย หรือจบห้อง; การย้าย Mark ไม่ถือเป็นการติด Mark ใหม่',enDef:'A Marked enemy takes +1 damage per Mark from every hero hit (attacks, Snares, Companions). Marks stack; cards that consume/remove a Mark take 1 at a time; gone on death or at room end. Moving a Mark is not applying a new Mark.',rb:true},
  {id:'Snare',en:'Snares?',th:'บ่วงดัก',def:'วางบนช่องว่างในระยะที่ระบุ หรือบนช่องที่ฮีโร่ของคุณยืนอยู่ (ใต้ตัวคุณ) หรือช่องที่มีไอเทมบนพื้นได้ (ไอเทมยังเก็บได้ตามปกติ) ทำงานเมื่อศัตรูเข้ามาในช่อง (เดินหรือโดนผลัก/ดึง) แล้วหายไป; ศัตรูที่เดินเข้าบ่วงในเทิร์นของมันจะจบเทิร์นทันที (หยุดเดินและไม่ทำอะไรต่อ) หลังผลของบ่วง; ฮีโร่ไม่ทำให้บ่วงทำงาน; ไม่นับเป็นการโจมตี; บ่วงทุกอันสร้างความเสียหาย 4 หน่วย (การ์ด Buff และ Rhodan เพิ่มได้); วางได้ไม่จำกัดจำนวน',enDef:'Placed on an empty space in range, or on your own hero\'s space (under you), or on a floor pickup (the pickup can still be collected); triggers when an enemy enters it (walk or push/pull), then is removed. An enemy that moves into a Snare on its own turn ends its turn immediately (stops moving, takes no further action) after the Snare effect. Heroes never trigger it; not an Attack. Every Snare deals 4 damage (Buff cards and Rhodan add to it). No limit on how many you can have.',rb:true},
  {id:'Far',en:'Far',th:'ไกล(?=:)',def:'เป้าหมายอยู่ห่างจากคุณ 2 ช่องขึ้นไป',enDef:'The target is 2+ spaces away from you.',rb:true}); kwBuildRe();
 const TOK_KW={mana:'Mana',shield:'Shield',str:'Strength',pow:'Power Up',dodge:'Dodge',mtok:'Move Token',ptok:'Projectile Token',poison:'Poison',stun:'Stun',shardstack:'Shard',coinstack:'Coin'};
