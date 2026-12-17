@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 <html lang="th"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Project Dungeon v1.1.108</title>
+<title>Project Dungeon v1.1.109</title>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=Kanit:wght@400;600&family=Sarabun:wght@400;600&display=swap" rel="stylesheet">
 <style>
 :root{--bg:#141820;--pan:#1f2531;--pan2:#283040;--ink:#e8ecf3;--mut:#9aa6b8;--gold:#f3c45b;--atk:#e0564f;--trk:#4fa3e0;--buf:#9b6be0;--exh:#666}
@@ -1061,7 +1061,7 @@ html.pdOv #mainMenu .mmBg,html.pdOv #mainMenu .mmStage{visibility:hidden}
 <h3>2) Enter Room Phase</h3>สุ่มสิ่งกีดขวาง วาง Monster Wave ตามห้อง (เช่น ห้อง 4 = Melee 1, Range 1, Elite 1 · ห้อง 10 = บอส) · จั่ว 5 ใบ ได้ 3 Shard
 <h3>3) Battle Phase</h3>เล่นการ์ดโดยจ่าย Shard และ/หรือ เดิน 1 ช่องด้วย 2 Shard ตามลำดับที่ต้องการ → ทิ้งการ์ดที่เหลือ → จั่ว 5 ใบ เติม 3 Shard (สูงสุด 5) → เทิร์น Monster (ตัวที่ใกล้ผู้เล่นที่สุดทำก่อน: เดิน หรือ โจมตี) · วนจนกว่า Monster จะหมด<br>
 ถ้ากองจั่วหมด ให้สับกองทิ้ง + การ์ดเหนื่อย 1 ใบ เป็นกองจั่วใหม่ · การ์ดเหนื่อยจ่าย 3 Shard เพื่อนำออกจากมือ (กลับกองเหนื่อย)
-<h3>Monster</h3>Fighter เดินเข้าประชิด · Shooter เดินไปจุดที่ยิงได้และไกลผู้เล่นที่สุด · Melee = ช่องติดกัน · Range = เส้นตรง 4 ทิศ · Missile = ไม่สนแนว<br>
+<h3>Monster</h3>Fighter เดินเข้าประชิด · Shooter เดินไปจุดที่ยิงได้และไกลผู้เล่นที่สุด · Melee = ช่องติดกัน · Projectile = เส้นตรง 4 ทิศ · Missile = ไม่สนแนว<br>
 <b>ค่าพลังตามห้อง:</b> ลูกสมุนมี HP/ATK 5 ระดับ — ห้อง 1–2 ใช้ค่าที่ 1, 3–4 ค่าที่ 2, 5–6 ค่าที่ 3, 7–8 ค่าที่ 4, 9–10 ค่าที่ 5 (ค่าปัจจุบันแสดงที่แผง Monster) · Elite สุ่มจาก 3 ตัวของดันเจี้ยนโดยไม่ซ้ำ
 <h3>ทิศทาง & Weak Point</h3>ยูนิตหันไปทางช่องสุดท้ายที่เดินเข้า · โจมตีจากด้านหลัง = Weak Point (ทะลุโล่) · เดินผ่านพวกเดียวกันได้แต่หยุดทับไม่ได้
 <h3>คีย์เวิร์ด</h3>Shield 🛡 กันดาเมจ หมดเมื่อเริ่มเทิร์นถัดไป · Dodge 💨 หลบ 1 ครั้ง · Cri 🎲 ทอยเพิ่ม 0/1/1/2/3/4 · Projectile ยิงเส้นตรงไม่จำกัดระยะ · Range +ระยะเป้าหมายเดี่ยว · Poison ☠ จบเทิร์นเสีย HP แล้วลด 1 · Stun 💫 ข้ามเทิร์น · Strength 💪 +ดาเมจการ์ดโจมตี ลด 1 ทุกจบเทิร์น · Power Up +ดาเมจถาวรบนการ์ด · Remove ไปกองรีมูฟ · Mana 🔮 ±1 ตัวเลขบนการ์ด (การ์ดปกติ ครั้งเดียว/ใบ ใช้ 2 Mana, [Magic] 1 Mana/จุด ไม่จำกัด, สูงสุด 10) · Push ผลัก ชนแล้วเสีย 1/ช่อง · Perfect Kill ฆ่าพอดี 0 · Fire Space 🔥 จบรอบโดนดาเมจ = Mana · Ice Pillar 🧊 เหมือนสิ่งกีดขวาง
@@ -5324,8 +5324,8 @@ html.pdOv #mainMenu .mmBg,html.pdOv #mainMenu .mmStage{visibility:hidden}
         {
             "name": "Necrospecter",
             "hp": "HP 25",
-            "en": "Move 3 outward to line up a straight shot and heal all others Monsters 4 HP / Perform a projectile attack for 9",
-            "th": "เดิน 3 ออก เพื่อเล็งเส้นตรง แล้วฮิล Monster ตัวอื่นทุกตัว 4 หน่วย / ตีไกล 9",
+            "en": "Move 3 outward to line up a straight shot and heal all others Monsters 4 HP / Perform a Projectile attack for 9",
+            "th": "เดิน 3 ออก เพื่อเล็งเส้นตรง แล้วฮิล Monster ตัวอื่นทุกตัว 4 หน่วย / โจมตี [โพรเจกไทล์] 9",
             "lvl": "Elite",
             "fam": "กระดูก",
             "kind": "Shooter",
@@ -5364,8 +5364,8 @@ html.pdOv #mainMenu .mmBg,html.pdOv #mainMenu .mmStage{visibility:hidden}
         {
             "name": "The Deadeye",
             "hp": "HP 6,8,10,13,16",
-            "en": "Move 2 outward to line up a straight shot / Perform a ranged attack for 5,6,8,10,12 damage.",
-            "th": "เดิน 2 ออก เพื่อเล็งเส้นตรง / ตีไกล 5,6,8,10,12",
+            "en": "Move 2 outward to line up a straight shot / Perform a Projectile attack for 5,6,8,10,12 damage.",
+            "th": "เดิน 2 ออก เพื่อเล็งเส้นตรง / โจมตี [โพรเจกไทล์] 5,6,8,10,12",
             "lvl": "Minion",
             "fam": "กระดูก",
             "kind": "Shooter",
@@ -5374,8 +5374,8 @@ html.pdOv #mainMenu .mmBg,html.pdOv #mainMenu .mmStage{visibility:hidden}
         {
             "name": "Goblin Barbarian",
             "hp": "HP 70",
-            "en": "Move 3 inward / Perform a melee attack for 22 damage and push the target 1 space, or perform a ranged attack for 15 damage.",
-            "th": "เดิน 3 เข้า / ตีใกล้ 22 และผลัก 1 ช่อง หรือตีไกล 15",
+            "en": "Move 3 inward / Perform a melee attack for 22 damage and push the target 1 space, or perform a Projectile attack for 15 damage.",
+            "th": "เดิน 3 เข้า / ตีใกล้ 22 และผลัก 1 ช่อง หรือโจมตี [โพรเจกไทล์] 15",
             "lvl": "Boss",
             "fam": "ก็อปลิน",
             "kind": "Fighter",
@@ -5394,8 +5394,8 @@ html.pdOv #mainMenu .mmBg,html.pdOv #mainMenu .mmStage{visibility:hidden}
         {
             "name": "Shaman",
             "hp": "HP 32",
-            "en": "Move 3 outward to line up a straight shot / Perform a ranged attack for 7 damage. If this Monster perform an Attack, Heal 4 to all others Monsters.",
-            "th": "เดิน 3 ออกเพื่อเล็งเส้นตรง / ตีไกล 7 จากนั้น ฮิล 4 หน่วยให้ Monster ตัวอื่นทุกตัวหากได้ตี",
+            "en": "Move 3 outward to line up a straight shot / Perform a Projectile attack for 7 damage. If this Monster perform an Attack, Heal 4 to all others Monsters.",
+            "th": "เดิน 3 ออกเพื่อเล็งเส้นตรง / โจมตี [โพรเจกไทล์] 7 จากนั้น ฮิล 4 หน่วยให้ Monster ตัวอื่นทุกตัวหากได้ตี",
             "lvl": "Elite",
             "fam": "ก็อปลิน",
             "kind": "Shooter",
@@ -5424,8 +5424,8 @@ html.pdOv #mainMenu .mmBg,html.pdOv #mainMenu .mmStage{visibility:hidden}
         {
             "name": "Goblin Archer",
             "hp": "HP 4,6,8,11,14",
-            "en": "Move 4 outward to line up a straight shot / Perform a ranged attack for 6,7,9,11,13 damage.",
-            "th": "เดิน 4 ออก เพื่อเล็งเส้นตรง / ตีไกล 6,7,9,11,13",
+            "en": "Move 4 outward to line up a straight shot / Perform a Projectile attack for 6,7,9,11,13 damage.",
+            "th": "เดิน 4 ออก เพื่อเล็งเส้นตรง / โจมตี [โพรเจกไทล์] 6,7,9,11,13",
             "lvl": "Minion",
             "fam": "ก็อปลิน",
             "kind": "Shooter",
@@ -5464,8 +5464,8 @@ html.pdOv #mainMenu .mmBg,html.pdOv #mainMenu .mmStage{visibility:hidden}
         {
             "name": "Vipress",
             "hp": "HP 30",
-            "en": "Move 2 inward / Deal 6 melee damage / 1 ranged damage. Apply Poison 4 to the target.",
-            "th": "เดิน 2 เข้า / ตีประชิด 6 / ตีไกล 2 เป้าหมายติดพิษ 4",
+            "en": "Move 2 inward / Deal 6 melee damage / 1 Projectile damage. Apply Poison 4 to the target.",
+            "th": "เดิน 2 เข้า / ตีประชิด 6 / โจมตี [โพรเจกไทล์] 2 เป้าหมายติดพิษ 4",
             "lvl": "Elite",
             "fam": "Beast",
             "kind": "Fighter",
@@ -5484,8 +5484,8 @@ html.pdOv #mainMenu .mmBg,html.pdOv #mainMenu .mmStage{visibility:hidden}
         {
             "name": "Wild Spirit [B]",
             "hp": "HP 4,6,8,11,14",
-            "en": "Move 3 outward.Deal 6,7,9,11,13 ranged damage.",
-            "th": "เดิน 3 ออก / ตีไกล 6,7,9,11,13",
+            "en": "Move 3 outward.Deal 6,7,9,11,13 Projectile damage.",
+            "th": "เดิน 3 ออก / โจมตี [โพรเจกไทล์] 6,7,9,11,13",
             "lvl": "Minion",
             "fam": "Beast",
             "kind": "Shooter",
@@ -7655,7 +7655,7 @@ async function monAttack(m,target,dmg,kind){
   faceToward(m,target);
   /* v1.1.52 OWNER RULE: no monster has the Weak Point ability -> attacks from behind are normal attacks, shields block them */
   const weak = false;
-  log(`${m.name} โจมตี ${target.name} ${dmg} ดาเมจ`,'mon');
+  log(`${m.name} โจมตี${kind==='line'?' [Projectile]':''} ${target.name} ${dmg} ดาเมจ`,'mon'); /* v1.1.109 USER: enemy Line attacks are Projectile */
   if(!HEADLESS&&!SIM.on) UI.flash(target);
   if(!target.isComp){ const bear=rgBearGuard(target); if(bear){ const bd=Math.max(0,dmg-(bear.up?2:0)); log(`🐻 ${bear.name} ปกป้อง ${target.name} — รับ ${bd} ดาเมจแทน`,'sys'); await compTakeMonHit(m,bear,bd,def); return; } } /* v1.1.97 Bear Guard */
   if(target.isComp){ await compTakeMonHit(m,target,dmg,def); return; } /* v1.1.92 companion figure */
@@ -8290,7 +8290,7 @@ function lineClear(a,b){ if(a.x!==b.x&&a.y!==b.y) return false; const dx=Math.si
    stored as a path reference, RNG state (RS.s/RS.n) + UID + CFG settings included. Checkpoint G.ck tells runGame where to resume:
    {at:'rest'} start of a room's Rest/Market · {at:'battle',i,newRound} before hero i's turn (i=players.length → monster phase) ·
    {at:'turn',i} inside hero i's turn waiting for an action (manual save). */
-const SAVE_VER=1, APP_VER='1.1.108', SAVE_KEY='pd_save';
+const SAVE_VER=1, APP_VER='1.1.109', SAVE_KEY='pd_save';
 let _SPATH=null;
 function _staticPaths(){ if(_SPATH) return _SPATH; _SPATH=new Map();
   const roots={D:typeof D!=='undefined'?D:null,DEF:typeof DEF!=='undefined'?DEF:null,MON,DUNGEONS,MARKET,STARTER,CLASSBOX,ITEMS:typeof ITEMS!=='undefined'?ITEMS:null};
@@ -8556,7 +8556,7 @@ const UI={
     }
     $('#players').innerHTML=h;
     const tier=monTier(G.room||1);
-    $('#monList').innerHTML=allMons().map(m=>`<div class="mrow ${m.lv}"><img src="${artOf(m.name,'t')}"><div><b>${esc(m.name)}</b> <small>${{Minion:'ลูกสมุน',Elite:'อีลิท',Boss:'บอส'}[m.lv]} · ${m.def.ak==='melee'?'ประชิด':m.def.ak==='line'?'ยิงเส้นตรง':'ยิงไม่สนไลน์'} · เดิน ${m.def.mv}</small><br>
+    $('#monList').innerHTML=allMons().map(m=>`<div class="mrow ${m.lv}"><img src="${artOf(m.name,'t')}"><div><b>${esc(m.name)}</b> <small>${{Minion:'ลูกสมุน',Elite:'อีลิท',Boss:'บอส'}[m.lv]} · ${m.def.ak==='melee'?'ประชิด':m.def.ak==='line'?'Projectile':'ยิงไม่สนไลน์'} · เดิน ${m.def.mv}</small><br>
       ❤ ${m.hp}/${m.maxhp} ⚔ ${m.atk}${m.shield?' 🛡'+m.shield:''}${m.poison?' ☠'+m.poison:''}${m.stun?' 💫':''}
       <span class="tierTag" title="ค่าพลัง Monster ตามห้อง">ห้อง ${tier*2+1}-${tier*2+2}${m.def.hp.length===5?' · ระดับ '+(tier+1)+'/5':' · ค่าคงที่'}</span>${m.def.hp.length===5?`<div class="scale">HP ${m.def.hp.map((v,i)=>i===tier?`<u>${v}</u>`:v).join('/')} · ATK ${m.def.atk.map((v,i)=>i===tier?`<u>${v}</u>`:v).join('/')}</div>`:''}
       <div class="mdesc">${esc(m.def.thd||'').replace(/\b(\d+),(\d+),(\d+),(\d+),(\d+)\b/g,(...a)=>`<b>${a[tier+1]}</b>`)}</div></div></div>`).join('')||'<i>ไม่มี Monster</i>';
@@ -9187,7 +9187,7 @@ UI.intentHTML=function(r){ if(!r) return '<i>ไม่มีข้อมูล</
   if(r.path.length) L.push(`👣 เดิน ${r.path.length} ช่อง → ${c(r.path[r.path.length-1])}`); 
   for(const i of r.ice) L.push(i.x>=0?`🧊💥 ทำลาย Ice Pillar ที่ ${c(i)}`:'🧊💥 ทำลาย Ice Pillar');
   for(const a of r.attacks){ if(a.dodged) L.push(`⚔ โจมตี <b>${esc(a.target)}</b> ${a.dmg} — <span class="ig">💨 หลบได้ (Dodge/ป้องกัน)</span>`);
-    else L.push(`⚔ โจมตี <b>${esc(a.target)}</b> (${a.kind==='melee'?'ประชิด':a.kind==='line'?'ยิงเส้นตรง':a.kind}) ATK ${a.dmg}${a.weak?' <span class="ib">⚠ Weak Point ทะลุโล่</span>':''} → ${a.shieldLoss?`🛡 −${a.shieldLoss} `:''}<b class="ib">❤ −${a.hpLoss}</b>`); }
+    else L.push(`⚔ โจมตี <b>${esc(a.target)}</b> (${a.kind==='melee'?'ประชิด':a.kind==='line'?'Projectile':a.kind}) ATK ${a.dmg}${a.weak?' <span class="ib">⚠ Weak Point ทะลุโล่</span>':''} → ${a.shieldLoss?`🛡 −${a.shieldLoss} `:''}<b class="ib">❤ −${a.hpLoss}</b>`); }
   if(r.retreat) L.push(`↩ ถอยไป ${c(r.retreat)}`);
   for(const h of r.heals) L.push(`💚 ฮีล ${esc(h.name)} +${h.amt}`);
   if(r.shield) L.push(`🛡 ได้โล่ ${r.shield}`);
@@ -9623,7 +9623,7 @@ const HOWTO={
       ${sec('💎','Shard — พลังงานในเทิร์น',`<p>จ่าย Shard เพื่อ <b>เล่นการ์ด</b> (ตามค่าร่ายบนการ์ด) และ <b>เดิน 1 ช่อง = 2 Shard</b></p><p>จบเทิร์นเติม 3 Shard · เก็บได้สูงสุด ${CFG.shardMax} (ส่วนเกินหายไป) · ไอเทมบางชิ้นเพิ่ม Shard ตอนเริ่มห้อง</p>`,'','shard')}
       ${sec('🔮','Mana — เสริมพลังการ์ด',`<p>ใช้ Mana เพิ่ม/ลดตัวเลขบนการ์ดที่เล่น (การ์ดปกติ: ใช้ได้ครั้งเดียวต่อใบ จ่าย <b>2 Mana</b> ได้ผล ±1 · การ์ด [Magic]: 1 Mana ต่อ ±1 ใช้ได้ไม่จำกัด · เก็บสูงสุด 10)</p><p class="bad">ใช้ Mana กับ <b>การ์ดบัฟ</b> ไม่ได้ · Mana <b>ไม่ข้ามห้อง</b> — เข้าห้องใหม่รีเซ็ตเป็น 0</p>`)}
       ${sec('😫','Exhaust — การ์ดเหนื่อย',`<p>เมื่อกองจั่วหมด สับกองทิ้งใหม่ <b>+ การ์ดเหนื่อย ${CFG.exhPerDeckout} ใบ</b>${CFG.exhLateRound!=null?` (ตั้งแต่รอบที่ ${CFG.exhLateRound} ในห้อง: ${CFG.exhPerDeckoutLate} ใบ)`:''} (มีคนละ ${CFG.exhaustPerPlayer} ใบ · ต้องสับแต่การ์ดเหนื่อยเหลือไม่พอจำนวนที่ต้องรับ = แพ้ทันที) · การ์ดเหนื่อยในมือจ่าย 3 Shard เพื่อนำออก (กลับกองเหนื่อย) · Remove/Trash (จ่ายเหรียญที่ Market) ก็คืนกองได้ · ตอน Rest ไม่มีการคืนการ์ดเหนื่อยฟรี</p><div class="htFaces">${[0,2,4,6,7].map(l=>`<span>${face(l)}</span>`).join('')}</div><p class="dim">หน้าฮีโร่บอกระดับความเหนื่อย — ถ้าการ์ดเหนื่อยหมดแล้วต้องสับอีก = แพ้</p>`)}
-      ${sec('👹','Monster',`<p><b>Fighter</b> เดินเข้าประชิด · <b>Shooter</b> หาจุดยิงที่ไกลฮีโร่ที่สุด</p><p>Melee = ช่องติดกัน · Range = เส้นตรง 4 ทิศ · Missile = ไม่สนแนว · ค่าพลังแรงขึ้นทุก 2 ห้อง · มี Elite และบอสห้อง 10</p><p>โล่กันได้ทุกทิศ · เฉพาะการ์ดที่มีความสามารถ <b>Weak Point</b> ตีจากด้านหลังจึงได้ผลพิเศษ</p>`,A('Goblin Warrior'),'mon')}
+      ${sec('👹','Monster',`<p><b>Fighter</b> เดินเข้าประชิด · <b>Shooter</b> หาจุดยิงที่ไกลฮีโร่ที่สุด</p><p>Melee = ช่องติดกัน · Projectile = เส้นตรง 4 ทิศ · Missile = ไม่สนแนว · ค่าพลังแรงขึ้นทุก 2 ห้อง · มี Elite และบอสห้อง 10</p><p>โล่กันได้ทุกทิศ · เฉพาะการ์ดที่มีความสามารถ <b>Weak Point</b> ตีจากด้านหลังจึงได้ผลพิเศษ</p>`,A('Goblin Warrior'),'mon')}
       ${sec('🏪','Market (Rest Phase)',`<p>ได้ ${CFG.coinsPerRest} Coin ทุกครั้งที่พัก ใช้กับ: <b>Heal 5</b> · <b>Trash</b> การ์ด · <b>Upgrade</b> การ์ด · <b>ซื้อการ์ด Level Up</b> · <b>ซื้อไอเทม</b> (เฉพาะคลาสตัวเอง) · รับ Basic Action Card ฟรี 1 ใบ</p><p class="dim">ราคาบน Market Board แพงขึ้นทุกครั้งที่ใช้บริการนั้น</p>`,I("Archangel's Edge"),'shop')}
       ${sec('🖱','วิธีควบคุม',`<p>คลิกการ์ดที่สว่างเพื่อเล่น · ช่องที่เลือกได้ไฮไลต์ (เขียว = ช่อง, แดง = ศัตรู) · ปุ่ม “เดิน 1 ช่อง” · “จบเทิร์น”</p><p>↶ ย้อนกลับ (Ctrl+Z) มุมจอ — <b>ปิดเมื่อเล่นออนไลน์</b></p>`)}
      </div><div style="text-align:center;margin-top:10px"><button class="end" data-hx>เข้าใจแล้ว ⚔</button></div></div>`;
