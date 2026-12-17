@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 <html lang="th"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Project Dungeon v1.1.107</title>
+<title>Project Dungeon v1.1.108</title>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=Kanit:wght@400;600&family=Sarabun:wght@400;600&display=swap" rel="stylesheet">
 <style>
 :root{--bg:#141820;--pan:#1f2531;--pan2:#283040;--ink:#e8ecf3;--mut:#9aa6b8;--gold:#f3c45b;--atk:#e0564f;--trk:#4fa3e0;--buf:#9b6be0;--exh:#666}
@@ -6072,7 +6072,6 @@ const DUNGEONS = {
  goblin:{th:'ถ้ำก็อปลิน (Goblin)',M:'Goblin Warrior',R:'Goblin Archer',E:['Nisho','Shaman','Goblin Witch'],B:'Goblin Barbarian'},
  beast:{th:'ป่าอสูร (Beast)',M:'Blossom Spirit [A]',R:'Wild Spirit [B]',E:['Stygian Howler','Ursogar','Vipress'],B:'Argus'}
 };
-const EXCLUDED_MON = ['Kraken of the Void','Hellspawn Canine','Revenant','Succubus','Lava Golem [A]','Dark Mage [B]'];
 for (const m of D.monsters) if (MON[m.name]) { MON[m.name].en=m.en; MON[m.name].thd=m.th; }
 const monTier = room => Math.min(4, Math.floor((room-1)/2));
 const pick = (arr, room) => arr.length===1 ? arr[0] : arr[Math.min(arr.length-1, monTier(room))];
@@ -6385,7 +6384,6 @@ async function rgMark(P,m,why){ if(!m||m.hp<=0||m.undying) return false;
 function rgMoveMark(P,from,to,n){ if(!to||to.hp<=0||to.undying||!(n>0)) return false;
   if(to.mark){ to.mkN=rgMkN(to)+n; } else { to.mark=P.id+1; to.mkN=n; }
   log(`🎯 ${P.name} ย้าย Mark ${n} อันจาก ${from?from.name:'?'} ไป ${to.name} (รวม ${to.mkN}) (Duskthorn Lance)`,'sys'); return true; }
-async function rgAddMark(P,m,why){ return rgMark(P,m,why); } /* v1.1.101: stacking is the default; alias kept */
 async function rgPickMark(P,pool,n,prompt,mandatory,strict){ let k=0; const used=new Set(); for(let i=0;i<n;i++){ const opts=pool().filter(m=>m.hp>0&&!m.undying&&!used.has(m.uid)); if(!opts.length) break;
     const ch=await ask(P,{kind:'mon',prompt:`${prompt}${n>1?` (${i+1}/${n})`:''}`,options:opts,purpose:'rgMark',cancel:strict?undefined:((i>0||!mandatory)?'ไม่เลือก':undefined)}); if(!ch) break; used.add(ch.uid); if(await rgMark(P,ch)) k++; } return k; }
 async function rgPlaceSnare(P,cells,spec,prompt){
@@ -6394,10 +6392,9 @@ async function rgPlaceSnare(P,cells,spec,prompt){
   const s=Object.assign({x:ch.x,y:ch.y,pid:P.id},spec); (G.snares=G.snares||[]).push(s); log(`🪢 ${P.name} วางบ่วงดักที่ (${ch.x+1},${ch.y+1})`,'sys'); return s; }
 const rgWithin=(c0,r)=>allCells(c=>dist(c,c0)<=r); /* v1.1.96: own space included */
 async function rgSnares(P,n,r,spec){ for(let i=0;i<n;i++){ const s=await rgPlaceSnare(P,rgWithin(P,rgRng(P,r)),spec,`วางบ่วงดัก ${n>1?`${i+1}/${n} `:''}ในระยะ ${rgRng(P,r)} ช่อง (${rgSnareDmg(P,spec)} ดาเมจ)`); if(!s) break; } }
-const rgSnareOp=FAC((n,r,spec)=>({t:'fn',f:async P=>rgSnares(P,n,r,spec),ev:P=>{ if(!rgLive().length) return -2; return n*(rgSnareDmg(P,spec)*0.7+(spec.mark?1.5:0)+(spec.poison||0)*0.8+(spec.net?2:0)+(spec.stun?3:0)+0.5); }}));
+const rgSnareOp=FAC((n,r,spec)=>({t:'fn',f:async P=>rgSnares(P,n,r,spec),ev:P=>{ if(!rgLive().length) return -2; return n*(rgSnareDmg(P,spec)*0.7+(spec.mark?1.5:0)+(spec.poison||0)*0.8+(spec.stun?3:0)+0.5); }}));
 function rgSnareDmg(P,s){ let d=RG_SNARE_BASE; if(P){ if(P.hero.name==='Rhodan Forgehart') d+=P.heroUp?2:1; d+=bv(P,'Sharpened Stakes',1,2); } return d; }
 /* v1.1.95 Trapmaster: once per turn (hero turn or the monster phase) draw 1 when one of your Snares triggers */
-const rgTurnTok=()=>`${G.room}:${G.round}:${MON_ACT?'mon':'h'+G.turnIdx}`;
 async function rgTrigger(s,m,extra,keepOverride){ const P=rgOwner(s); if(!P||!m||m.hp<=0) return;
   const i=G.snares.indexOf(s); let keep=false;
   if(!keepOverride&&hasItem(P,'Thornvine Buckler')&&(G.thornRoom||{})[P.id]!==G.room&&!s.kept){ (G.thornRoom=G.thornRoom||{})[P.id]=G.room; s.kept=true; keep=true; log('🌿 Thornvine Buckler: บ่วงอันแรกของห้องยังอยู่ ทำงานได้อีก 1 ครั้ง','sys'); }
@@ -6410,11 +6407,11 @@ async function rgTrigger(s,m,extra,keepOverride){ const P=rgOwner(s); if(!P||!m|
   if(buffLv(P,'Trapmaster')&&P.hp>0){ const mx=bsum(P,'Trapmaster',1,2), nUp=buffN(P,'Trapmaster',true), mn=buffN(P,'Trapmaster')-nUp; /* v1.1.102 back in the sheet; copies stack (v1.1.44 rule): normal copy = draw 1, upgraded = draw up to 2 */ const k=nUp?await pickCount(P,mn,mx,{name:'ใบ',prompt:`Trapmaster+: บ่วงดักทำงาน — จั่วการ์ดกี่ใบ? (${mn}–${mx})`,prev:i=>i?`จั่ว ${i} ใบ`:'ไม่จั่ว'}):mx; if(!k){ log(`Trapmaster: ${P.name} เลือกไม่จั่ว`,'sys'); } else { log(`Trapmaster: ${P.name} จั่วการ์ด ${k} ใบ`,'sys'); await draw(P,k); } } /* v1.1.98 OWNER RULING 'up to' = player chooses: upgraded asks 0/1/2 (bots 2) */
   if(buffLv(P,'Snap Back')&&P.hp>0&&rgLive().length){ const n=bv(P,'Snap Back',2,3); log(`↩ Snap Back: ${P.name} เดินได้สูงสุด ${n} ช่อง`,'sys'); await stepMoves(P,n,0,{skip:true}); } /* v1.1.100 USER RULE: every trigger = its own Move 0..N, player picks path */
   if(hasItem(P,'Goldbriar Buckler')){ for(const o of rgLive().filter(o=>o!==m&&dist(o,s)<=2&&dist(o,s)>0)){ const dx=s.x-o.x,dy=s.y-o.y; const dir=Math.abs(dx)>=Math.abs(dy)?[Math.sign(dx),0]:[0,Math.sign(dy)]; const nx=o.x+dir[0],ny=o.y+dir[1]; if(inB(nx,ny)&&!isObs(nx,ny)&&!unitAt(nx,ny)){ o.x=nx;o.y=ny; log(`Goldbriar Buckler: ดึง ${o.name} เข้าหาบ่วง 1 ช่อง`,'sys'); const s2=rgSnareAt(nx,ny); if(s2&&s2!==s) await rgTrigger(s2,o,0); } } }
-  return !!s.net; }
+  }
 var MON_ACT=null; /* v1.1.94 monster currently taking its turn */
-async function rgSnareStep(m){ if(!m||!m.isMon||!G.snares||!G.snares.length||m.hp<=0) return false; const s=rgSnareAt(m.x,m.y); if(!s) return false; const net=s.net,psh=s.push; await rgTrigger(s,m,0); if(net) log(`🕸 ${m.name} ติดตาข่าย หยุดเดิน`,'mon');
+async function rgSnareStep(m){ if(!m||!m.isMon||!G.snares||!G.snares.length||m.hp<=0) return false; const s=rgSnareAt(m.x,m.y); if(!s) return false; await rgTrigger(s,m,0);
   /* v1.1.94 USER RULE: an enemy that moves into a Snare during its own turn ends its turn (after the Snare effect) */ const own=MON_ACT===m; if(own&&m.hp>0){ m._snStop=true; log(`🪤 ${m.name} เดินเข้าบ่วงดัก — จบเทิร์นทันที`,'mon'); }
-  return !!net||!!psh||own||m.hp<=0||!!m._rgMove; } /* v1.1.102: an enemy moved by a card (Corral) follows walking rules = stops at the first Snare it enters */
+  return own||m.hp<=0||!!m._rgMove; } /* v1.1.102: an enemy moved by a card (Corral) follows walking rules = stops at the first Snare it enters */
 /* damage-side hooks called from hitMon / hitEst (est=true: pure preview, nothing consumed) */
 function rgBonus(P,m,d,op,ctx,est){ if(!P||P.isMon||!m) return 0; let b=0;
   const atk=!!op.isAtk, proj=atk&&isProj(P,op);
@@ -6422,14 +6419,10 @@ function rgBonus(P,m,d,op,ctx,est){ if(!P||P.isMon||!m) return 0; let b=0;
   if(d+b>0){
     if(m.mark&&(atk||op.markOk)){ const mb=rgMkN(m), vx=(atk&&hasItem(P,'Violet Trident'))?1:0; b+=mb+vx; if(!est) log(`🎯 Mark ×${mb}: ${m.name} โดน +${mb+vx} ดาเมจ${vx?' (Violet Trident)':''}`,'sys'); }
     /* v1.1.92 crit removed from Ranger: Calm Breath / Apex Predator+ are flat damage now */
-    if(atk&&proj&&P.calm){ const cb=m.mark?P.calm.m:P.calm.n; b+=cb; if(!est){ if(!m.mark) ctx._calmMark=m; log(`Calm Breath: +${cb} ดาเมจ${m.mark?' (เป้าติด Mark)':' แล้วติด Mark เป้าหมาย'}`,'sys'); P.calm=null; } }
     if(m.mark&&buffLv(P,'Apex Predator')===2&&!P.apexHit){ b+=2; if(!est){ P.apexHit=true; log('Apex Predator+: +2 ดาเมจ (โดนศัตรูติด Mark ครั้งแรกในเทิร์น)','sys'); } }
-    if(m.openB&&(atk||op.markOk)&&!(ctx&&ctx._openSelf===m)){ b+=m.openB.n; if(!est){ log(`Opening Shot: ${m.name} โดน +${m.openB.n}`,'sys'); delete m.openB; } }
   }
   return b; }
-function rgCri(P,m,op,ctx){ let c=0; if(op.criFor) c+=op.criFor(P,m)||0; return c; } /* v1.1.92: no Ranger card grants Cri any more */
 async function rgAfterHit(P,m,op,ctx,real){ if(!P||P.isMon) return;
-  if(ctx&&ctx._calmMark===m){ ctx._calmMark=null; if(m.hp>0&&!m.mark) await rgMark(P,m,'Calm Breath'); }
   if(op.isAtk&&isProj(P,op)&&rgFar(P,m)&&hasItem(P,'Frostline Javelin')&&m.hp>0){ await rgMark(P,m,'Frostline Javelin'); } /* v1.1.102 sheet (cyan): no longer once per turn */
   if(m.hp<=0) await rgOnDown(m); }
 async function rgOnDown(m){ if(!m||!m.mark) return; const mkAll=rgMkN(m); m.mark=0; m.mkN=0; m.pinned=false;
@@ -6443,7 +6436,7 @@ async function rgOnDown(m){ if(!m||!m.mark) return; const mkAll=rgMkN(m); m.mark
    Killed -> its Buff card goes to the discard pile (v1.1.97). Room end -> figures leave. End of owner's turn: each moves up to Move (Hawk 4 fly, Owl 3 fly, Wolf 3,
    Bear 2; fliers ignore obstacles/units; may stay) then acts (ranges/adjacency measured from the FIGURE). */
 /* v1.1.97: Hawk 'fly' flag = moves through any space (no flying wording); Owl walks HP 5/7 Move 2/3; Bear HP 14/20 Guard; death -> Buff to discard */
-const CSTAT={'Hawk Companion':{n:'Hawk',ic:'🦅',hp:[4,6],mv:4,fly:1},'Owl Companion':{n:'Owl',ic:'🦉',hp:[5,7],mv:[2,3],fly:0},
+const CSTAT={'Hawk Companion':{n:'Hawk',ic:'🦅',hp:[4,6],mv:4,fly:1},
   'Wolf Companion':{n:'Wolf',ic:'🐺',hp:[10,14],mv:3,fly:0},'Bear Companion':{n:'Bear',ic:'🐻',hp:[14,20],mv:2,fly:0}};
 const liveComps=()=>(typeof G!=='undefined'&&G&&G.comps||[]).filter(c=>c.hp>0);
 const compsOf=P=>liveComps().filter(c=>c.pid===P.id);
@@ -6455,7 +6448,7 @@ async function rgCompPlace(P,card){ const nm=DEF[card.key].name, s=CSTAT[nm]; co
   const ch=await ask(P,{kind:'cell',prompt:`${s.ic} ${nm}: เลือกช่องว่างที่ติดกับคุณเพื่อวางคู่หู`,options:opts,purpose:'rgCompPlace',comp:nm});
   const c0=(ch&&opts.find(o=>o.x===ch.x&&o.y===ch.y))||opts[0];
   const hp=s.hp[card.up?1:0]+(hasItem(P,'Wildhide Jerkin')?4:0);
-  const f={uid:'c'+(UID++),isComp:true,pid:P.id,card,cname:nm,name:`${s.n} (${P.name})`,ic:s.ic,up:!!card.up,hp,maxhp:hp,mv:Array.isArray(s.mv)?s.mv[card.up?1:0]:s.mv,fly:s.fly,x:c0.x,y:c0.y,face:(P.face||[0,-1]).slice(),poison:0,stun:0};
+  const f={uid:'c'+(UID++),isComp:true,pid:P.id,card,cname:nm,name:`${s.n} (${P.name})`,ic:s.ic,up:!!card.up,hp,maxhp:hp,mv:s.mv,fly:s.fly,x:c0.x,y:c0.y,face:(P.face||[0,-1]).slice(),poison:0,stun:0};
   (G.comps=G.comps||[]).push(f); log(`${s.ic} ${P.name} วาง ${nm}${card.up?'+':''} (HP ${hp}) ที่ช่อง ${c0.x},${c0.y}`,'sys'); return f; }
 function compDie(f){ f.hp=0; const i=(G.comps||[]).indexOf(f); if(i>=0) G.comps.splice(i,1); const P=G.players.find(p=>p.id===f.pid);
   /* v1.1.107: find THIS figure's own Buff card — by identity, then by uid; the key/upgrade fallback only takes a card that no other live companion of the same owner claims */
@@ -6478,9 +6471,6 @@ async function rgCompActOne(P,f,tick){ if(G.over||!f||f.hp<=0) return; const nm=
   if(nm==='Hawk Companion'){ const mk=near(2).filter(m=>m.mark); const dmg=(up?5:3)+wh;
     if(mk.length){ const t=await ask(P,{kind:'mon',prompt:`${f.ic} Hawk: ${dmg} ดาเมจใส่ศัตรูติด Mark ในระยะ 2 จากเหยี่ยว`,options:mk,purpose:'rgHit',dmg}); if(t){ faceToward(f,t); log(`🦅 ${f.name} โจมตี ${t.name}`,'sys'); await hitMon(P,t,dmg,cop,{}); } }
     else if(up) await rgPickMark(P,rgLive,1,'Hawk+: ไม่มีศัตรูติด Mark ในระยะ 2 — ติด Mark ศัตรู 1 ตัว',true); }
-  else if(nm==='Owl Companion'){ log(`🦉 ${f.name}`,'sys'); const r=up?3:2, n=up?2:1; const done=new Set();
-    for(let i=0;i<n;i++){ const pool=near(r).filter(m=>m.mark&&!done.has(m.uid)); if(!pool.length) break; const t=await ask(P,{kind:'mon',prompt:`Owl${up?'+':''}: ติด Mark เพิ่ม +1 ให้ศัตรูที่ติด Mark ในระยะ ${r} จากนกฮูก${n>1?` (${i+1}/${n})`:''}`,options:pool,purpose:'rgMark',cancel:i>0?'ไม่เลือก':undefined}); if(!t) break; done.add(t.uid); await rgAddMark(P,t,'Owl'); }
-    if(dist(f,P)===1&&P.hp>0){ const sh=up?4:2; log(`🦉 Owl อยู่ติดกับ ${P.name}: ได้ ${sh} โล่`,'sys'); await gainShield(P,sh); } }
   else if(nm==='Wolf Companion'){ const adj=near(1); if(!adj.length) return; const dmg=(up?6:4)+wh; log(`🐺 ${f.name}`,'sys');
     const ts=up?adj:[await ask(P,{kind:'mon',prompt:`Wolf: ${dmg} ดาเมจ (ศัตรูติดหมาป่า)`,options:adj,purpose:'rgHit',dmg})].filter(Boolean);
     for(const t of ts){ faceToward(f,t); await hitMon(P,t,dmg,cop,{}); } } /* v1.1.97 sheet (green): no Push */
@@ -6493,14 +6483,14 @@ async function rgCompAct(P){ for(const f of compsOf(P).slice()){ if(G.over) retu
 async function compTakeMonHit(m,f,dmg,def){ await compHurt(f,dmg); if(f.hp<=0) return;
   if(def&&def.poison) f.poison=(f.poison||0)+def.poison; if(def&&def.stun) f.stun=1;
   if(def&&def.push&&f.hp>0){ const dx=f.x-m.x,dy=f.y-m.y; const dir=Math.abs(dx)>=Math.abs(dy)?[Math.sign(dx),0]:[0,Math.sign(dy)]; for(let i=0;i<(+def.push||1);i++){ const nx=f.x+dir[0],ny=f.y+dir[1]; if(!inB(nx,ny)||isObs(nx,ny)||unitAt(nx,ny)) break; f.x=nx; f.y=ny; } } }
-async function rgStartTurn(P){ P.apexHit=false; P.frostUsed=false; P.blueUsed=false; P.calm=null;
+async function rgStartTurn(P){ P.apexHit=false; P.frostUsed=false; P.blueUsed=false;
   if(P.roomTurn===1){
     if(P.hero.name==='Rhodan Forgehart'){ const n=P.heroUp?2:1; for(let i=0;i<n;i++) if(!await rgPlaceSnare(P,rgWithin(P,3),{free:1},`Rhodan: วางบ่วงดักฟรี ${n>1?`${i+1}/${n} `:''}ในระยะ 3 ช่อง (${rgSnareDmg(P,{})} ดาเมจ)`)) break; }
   }
   if(hasItem(P,'Gloomspike Lance')){ const pool=rgLive(); if(pool.length){ const far=pool.reduce((a,b)=>dist(b,P)>dist(a,P)?b:a); await rgMark(P,far,'Gloomspike Lance'); } } /* v1.1.102 sheet (cyan): start of EACH turn (was: each room) */
   if(buffLv(P,'Apex Predator')) await rgPickMark(P,rgLive,1,'Apex Predator: ติด Mark ศัตรู 1 ตัว',true);
   await rgStartTurn102(P); }
-async function rgEndTurn(P){ await rgCompAct(P); P.calm=null; for(const m of allMons()) if(m.openB&&m.openB.pid===P.id) delete m.openB; }
+async function rgEndTurn(P){ await rgCompAct(P); }
 async function rgBlue(P,ox,oy,adjBefore){ if(!hasItem(P,'Bluesteel Cuirass')||P.blueUsed||!adjBefore.size) return; const left=allMons().filter(m=>adjBefore.has(m.uid)&&m.hp>0&&dist(m,P)>1); if(!left.length) return;
   if(!rgEmpty(ox,oy)) return; P.blueUsed=true; G.snares.push({x:ox,y:oy,pid:P.id}); log(`Bluesteel Cuirass: วางบ่วงดัก (${rgSnareDmg(P,{})}) ที่ช่องเดิม`,'sys'); }
 const rgDirAway=(m,P)=>{ const dx=m.x-P.x,dy=m.y-P.y; return Math.abs(dx)>=Math.abs(dy)?[Math.sign(dx)||1,0]:[0,Math.sign(dy)]; };
@@ -6509,7 +6499,6 @@ function rgBotChoose(P,req){ const o=req.options; if(!o||!o.length) return null;
   const best=(arr,f)=>arr.reduce((a,b)=>f(b)>f(a)?b:a);
   switch(req.purpose){
     case 'rgMark': return best(o,m=>(julMarkAll(P)?6+(!m.mark&&!singleTargets(P,{t:'atk',mode:'single',proj:true}).includes(m)?1.5:0):(singleTargets(P,{t:'atk',mode:'single',proj:true}).includes(m)?6:0)) /* v1.1.104 Juliana: any Marked enemy is a Projectile target, so a Mark on an out-of-reach enemy unlocks it */+m.atk*0.8+Math.min(m.hp,25)/4+(m.lv==='Boss'?4:m.lv==='Elite'?2:0)-dist(m,P)*0.2+(m.mark?rgMkN(m)*0.35:1.2));
-    case 'rgUnmark': return best(o,m=>-m.hp);
     case 'rgHit': { const d=req.dmg||0; const k=o.filter(m=>m.hp+m.shield<=d+1); if(k.length) return best(k,m=>m.atk); return best(o,m=>m.atk*2-m.hp/5); }
     case 'rgSnare': case 'rgMoveTo': { if(!ms.length) return o[0]; const sc=c=>{ let s=0; for(const m of ms){ const det=dist(m,c)+dist(c,P)-dist(m,P); s+=Math.max(0,4-det)*(m.def&&m.def.ak==='melee'?1.5:1)-dist(m,c)*0.4; } return s-dist(c,P)*0.2+(dist(c,P)===1?1:0); }; return best(o,sc); }
     case 'rgSnarePick': return best(o,s=>ms.filter(m=>dist(m,s)<=1).length*3-(req.forMove?ms.filter(m=>dist(m,s)<=3).length:0));
@@ -6519,43 +6508,26 @@ function rgBotChoose(P,req){ const o=req.options; if(!o||!o.length) return null;
       if(nm==='Bear Companion'){ const P2=G.players.find(p=>p.id===f.pid); return (P2&&dist(c,P2)===1?5:0)-adj.length*0.5-(c.d||0)*0.05; }
       if(nm==='Hawk Companion') return (ms.some(m=>m.mark&&dist(m,c)<=2)?6:(f.up?3:0))-adj.length*2-(c.d||0)*0.05;
       { const P2=G.players.find(p=>p.id===f.pid); return Math.min(f.up?2:1,ms.filter(m=>m.mark&&dist(m,c)<=(f.up?3:2)).length)*3+(P2&&dist(c,P2)===1?2:0)-adj.length*2-(c.d||0)*0.05; } }); }
-    case 'rgCompPick': { const pr={'Wolf Companion':4,'Bear Companion':3,'Hawk Companion':2,'Owl Companion':1}; return best(o,f=>(pr[f.cname]||0)+(f.up?0.5:0)); }
+    case 'rgCompPick': { const pr={'Wolf Companion':4,'Bear Companion':3,'Hawk Companion':2}; return best(o,f=>(pr[f.cname]||0)+(f.up?0.5:0)); }
     case 'rgCorralMon': { const pl=rgCorralPlan(P,req.r||3,req.n||1); return (pl&&o.find(m=>m===pl.m))||o[0]; }
     case 'rgCorralTo': { const m=req.mon; if(!m) return null; const b=best(o,c=>rgCorralCell(P,m,c)); return rgCorralCell(P,m,b)>0?b:null; }
     case 'rgAmbush': return best(o,m=>rgAmbushCells(P,m).length*2+(m.def&&m.def.ak==='melee'?0.5:0)-dist(m,P)*0.05);
     case 'rgDir': return best(o,x=>x.n||0);
-    case 'rgYes': return o.find(x=>x.v)||o[0];
     default: return o[0]; } }
 /* evaluation helpers for bots */
 const rgEvMark=n=>P=>{ const live=rgLive(); if(!live.length) return -1; const um=live.filter(m=>!m.mark).length; const per=2.2+P.hand.filter(h=>h.key!=='EXH'&&DEF[h.key].type==='attack').length*0.5; return Math.min(n,live.length)*(um?per:per*0.65); };
 const rgMarkOp=FAC((n,prompt,pool,strict)=>({t:'fn',f:async P=>{ await rgPickMark(P,pool?()=>pool(P):rgLive,n,prompt,true,strict); },ev:rgEvMark(n)}));
-const rgFarCnt=P=>rgLive().filter(m=>rgFar(P,m)).length;
 const rgPA=(dmg,x)=>Object.assign({t:'atk',dmg,mode:'single',proj:true},x||{});
 /* v1.1.93 pkg D helpers */
-const rgPdNear=m=>DIRS.some(([dx,dy])=>!inB(m.x+dx,m.y+dy)||isObs(m.x+dx,m.y+dy));
-/* v1.1.96 USER RULE: Hunter's Mark — player always chooses: Mark 1 enemy anywhere OR gain the extra Shield (regardless of existing Marks) */
-const rgHM=FAC(sh=>({t:'fn',f:async P=>{ const un=rgLive().filter(m=>!m.undying); let v;
-  if(rgBotLike(P)) v=un.length?'mark':'sh';
-  else { const opts=[]; if(un.length) opts.push({label:'ติด Mark ศัตรู 1 ตัว (ที่ใดก็ได้) / Mark 1 enemy',v:'mark'}); opts.push({label:`ได้รับโล่เพิ่ม ${sh} / Gain ${sh} extra Shield`,v:'sh'}); const ch=await ask(P,{kind:'opt',forcePrompt:true,prompt:"Hunter's Mark: เลือก 1 อย่าง",options:opts,purpose:'rgHM'}); v=ch?ch.v:'sh'; }
-  if(v==='mark'&&un.length) await rgPickMark(P,rgLive,1,"Hunter's Mark: ติด Mark ศัตรู 1 ตัว (ที่ใดก็ได้)",true); else { log(`Hunter's Mark: ได้ Shield เพิ่ม ${sh}`,'sys'); await gainShield(P,sh); } },ev:P=>rgLive().length?rgEvMark(1)(P):sh*0.8}));
 const rgRS=(d,b)=>({t:'atk',dmg:d,mode:'single',adj:true,dmgFor:(P,m,c,x)=>m.mark?x+b:x,after:async(P,m,ctx)=>{ if(!ctx.wasMarked||ctx._rs) return; ctx._rs=true; if(m.hp>0&&m.mark){ rgUnmark1(m); log(`Retreating Shot: ลบ 1 Mark ของ ${m.name}`,'sys'); } await draw(P,1); }});
-const rgFade=FAC((r,sh)=>({t:'fn',f:async P=>{ const ms=rgLive().filter(m=>m.mark&&dist(m,P)<=r); if(!ms.length) return; const t=await ask(P,{kind:'mon',prompt:`Fade Back: ลบ 1 Mark ของศัตรู 1 ตัว เพื่อได้ Shield +${sh} และจั่ว 1 ใบ?`,options:ms,purpose:'rgUnmark',cancel:'ไม่ลบ'}); if(!t) return; rgUnmark1(t); log(`Fade Back: ลบ 1 Mark ของ ${t.name}`,'sys'); await gainShield(P,sh); await draw(P,1); },ev:P=>rgLive().some(m=>m.mark&&dist(m,P)<=r)?sh+1:0}));
 /* ---- cards ---- */
 /* v1.1.94 Thongchai nerf (sheet H2/I2 blue): normal 3 -> 2 */ ov('Quick Shot|RS',[rgPA(2,{dmgFor:(P,m,c,d)=>d+(rgFar(P,m)?1:0)})],[rgPA(4,{dmgFor:(P,m,c,d)=>d+(rgFar(P,m)?1:0)})]);
 /* v1.1.97 sheet (green): Hunter's Mark = Mark 1 enemy anywhere (both sides), nothing else */
 ov("Hunter's Mark|RS",[rgMarkOp(1,"Hunter's Mark: ติด Mark ศัตรู 1 ตัว (ที่ใดก็ได้)")],[rgMarkOp(2,"Hunter's Mark+: ติด Mark ศัตรู 2 ตัว (ที่ใดก็ได้)",null,true)]); /* v1.1.102 sheet: upgraded = Mark 2 enemies anywhere (two different enemies, both picks required) */
 const rgDrawIfMk={after:async(P,m,ctx)=>{ if(ctx.wasMarked&&!ctx._bull){ ctx._bull=true; await draw(P,1); log('Bullseye: เป้าหมายติด Mark → จั่ว 1','sys'); } }};
 ov('Bullseye|RS',[rgPA(5,Object.assign({dmgFor:(P,m,c,d)=>d+(rgFar(P,m)?2:0)},rgDrawIfMk))],[rgPA(8,Object.assign({dmgFor:(P,m,c,d)=>d+(rgFar(P,m)?3:0)},rgDrawIfMk))]);
-const rgFollow=FAC(n=>({t:'fn',f:async(P,ctx)=>{ const mk=rgLive().filter(m=>m.mark); if(!mk.length) return; const t=await ask(P,{kind:'mon',prompt:`Follow-Up Arrow: ${n} ดาเมจใส่ศัตรูติด Mark`,options:mk,purpose:'rgHit',dmg:n}); if(t) await hitMon(P,t,n,{isAtk:true,noWeak:1},ctx||{}); },ev:P=>rgLive().some(m=>m.mark)?n+1:0}));
-// v1.1.102 USER: removed (no longer in the main sheet Ranger/Sharpshooter tab) — ov('Follow-Up Arrow|RS',[rgPA(3),rgFollow(2)],[rgPA(5),rgFollow(3)]);
-const rgPinMk={after:async(P,m)=>{ if(m.hp>0&&DIRS.some(([dx,dy])=>!inB(m.x+dx,m.y+dy)||isObs(m.x+dx,m.y+dy))) await rgMark(P,m,'ติดสิ่งกีดขวาง/ขอบ'); }};
-// v1.1.102 USER: removed (no longer in the main sheet Ranger/Sharpshooter tab) — ov('Pinning Shot|RS',[rgPA(3,{dmgFor:(P,m,c,d)=>rgPdNear(m)?d+2:d})],[rgPA(5,{dmgFor:(P,m,c,d)=>rgPdNear(m)?d+3:d})]);
 const rgMkT={after:async(P,m)=>{ if(m.hp>0) await rgMark(P,m); }};
 ov('Retreating Shot|RS',[rgRS(4,3),{t:'move',min:0,n:2}],[rgRS(6,4),{t:'move',min:0,n:3}]);
-/* v1.1.97 Snare proposal: Whip Snare pushes at play time; Net Snare Marks near its Snare at play time */
-const rgWhip=FAC(r=>({t:'fn',f:async P=>{ const pool=rgLive().filter(m=>dist(m,P)<=r); if(!pool.length){ log('Whip Snare: ไม่มีศัตรูในระยะให้ผลัก','warn'); return; } const t=await ask(P,{kind:'mon',prompt:`Whip Snare: ผลักศัตรูในระยะ ${r} ออก ${r} ช่อง`,options:pool,purpose:'rgPush'}); if(t) await pushUnit(P,t,rgDirAway(t,P),r); },ev:P=>rgLive().some(m=>dist(m,P)<=r)?(rgLive().some(m=>dist(m,P)===1)?3:1.5):0}));
-/* v1.1.100 USER: removed (red in main sheet) — ov('Whip Snare|RS',[rgSnareOp(1,2,{}),rgWhip(2)],[rgSnareOp(1,3,{}),rgWhip(3)]); */
-const rgLong=(a,b,c)=>(P,m)=>{ const d=dist(m,P); return d>=4?c:d>=2?b:a; };
 ov('Long Shot|RS',[rgPA(3,{dmgFor:(P,m,c,d)=>{ const x=dist(m,P); return x>=3?6:x>=2?4:d; }})],[rgPA(5,{dmgFor:(P,m,c,d)=>{ const x=dist(m,P); return x>=3?9:x>=2?6:d; }})]);
 const rgPierce=FAC(n=>({t:'fn',f:async(P,ctx)=>{ const lines=DIRS.map(([dx,dy],i)=>{ const ms=[]; let x=P.x+dx,y=P.y+dy; while(inB(x,y)&&!(isObs(x,y)&&!arcPass(P))){ const m=monAt(x,y); if(m&&m.hp>0) ms.push(m); x+=dx;y+=dy; } return {label:['⬆ ขึ้น','➡ ขวา','⬇ ลง','⬅ ซ้าย'][i]+` (${ms.length} ตัว)`,v:i,n:ms.length,ms,dir:[dx,dy]}; }).filter(l=>l.n);
     if(!lines.length){ log('⏭ Piercing Arrow: ไม่มีศัตรูในแนวตรง','warn'); return; } const ch=await ask(P,{kind:'opt',prompt:`Piercing Arrow: เลือกทิศ (${n} ดาเมจทุกตัวในแนว)`,options:lines,purpose:'rgDir'}); if(!ch) return; P.face=ch.dir.slice();
@@ -6565,12 +6537,6 @@ ov('Marked Volley|RS',[{t:'atk',dmg:4,mode:'all',tf:(P,m)=>!!m.mark}],[{t:'atk',
 ov('Spirit Arrow|RS',[rgPA(3,rgMkT)],[rgPA(4,{after:async(P,m)=>{ const pos={x:m.x,y:m.y}; if(m.hp>0) await rgMark(P,m); await rgPickMark(P,()=>rgLive().filter(o=>o!==m&&dist(o,pos)<=2),1,'Spirit Arrow+: ติด Mark ศัตรูอีก 1 ตัวในระยะ 2 ช่องจากเป้าหมาย',true); }})]);
 ov('Heartseeker|RS',[rgPA(7,{consume:true,dmgFor:(P,m,c,d)=>m.mark?12:d})],[rgPA(10,{consume:true,dmgFor:(P,m,c,d)=>m.mark?20:d})]);
 ov('Rain of Arrows|RS',[Object.assign({t:'atk',dmg:3,mode:'all',tf:rgFar},rgMkT)],[Object.assign({t:'atk',dmg:5,mode:'all',tf:rgFar},rgMkT)]);
-// v1.1.102 USER: removed (no longer in the main sheet Ranger/Sharpshooter tab) — ov('Tracking|RS',[rgMarkOp(1,'Tracking: ติด Mark ศัตรู 1 ตัว'),{t:'draw',n:1}],[rgMarkOp(2,'Tracking+: ติด Mark ศัตรูสูงสุด 2 ตัว'),{t:'draw',n:1}]);
-const rgNet=FAC((r,n)=>({t:'fn',f:async P=>{ const s=await rgPlaceSnare(P,rgWithin(P,r),{},`Net Snare: วางบ่วงดักในระยะ ${r} ช่อง (${rgSnareDmg(P,{})} ดาเมจ)`); if(!s) return; await rgPickMark(P,()=>rgLive().filter(m=>dist(m,s)<=2),n,`Net Snare: ติด Mark ศัตรูในระยะ 2 จากบ่วง${n>1?' (สูงสุด 2 ตัว)':''}`,true); },ev:P=>rgLive().length?rgSnareDmg(P,{})*0.7+2:-2}));
-/* v1.1.100 USER: removed (red in main sheet) — ov('Net Snare|RS',[rgNet(2,1),{t:'draw',n:1}],[rgNet(3,2),{t:'draw',n:1}]); */
-const rgLure=FAC((n,r)=>({t:'fn',f:async P=>{ for(let i=0;i<n;i++){ const pool=rgLive().filter(m=>dist(m,P)<=r&&!(P._lure&&P._lure.has(m.uid))); if(!pool.length) break;
-    const m=await ask(P,{kind:'mon',prompt:`Lure Whistle${n>1?'+':''}: หันหลังศัตรูให้คุณ + ติด Mark${n>1?` (${i+1}/${n})`:''}`,options:pool,purpose:'rgMark',cancel:i>0?'ไม่เลือก':undefined}); if(!m) break; (P._lure=P._lure||new Set()).add(m.uid);
-    m.face=rgDirAway(m,P); log(`📯 ${m.name} หันหลังให้ ${P.name}`,'sys'); await rgMark(P,m); } P._lure=null; },ev:P=>rgLive().some(m=>dist(m,P)<=r)?3+(P.hand.some(h=>h.key!=='EXH'&&/Weak Point/.test(DEF[h.key].en||''))?2:0):-1}));
 /* v1.1.97 cyan redesign: Lure Whistle pulls (up to 2 spaces toward you; pulled into a Snare = it triggers) then Marks */
 async function rgPull(P,m,n){ for(let i=0;i<n&&m.hp>0;i++){ if(dist(m,P)<=1) break; const dx=P.x-m.x,dy=P.y-m.y; const opts=[]; if(dx) opts.push([Math.sign(dx),0]); if(dy) opts.push([0,Math.sign(dy)]);
     const d=opts.find(([a,b])=>{ const x=m.x+a,y=m.y+b; return inB(x,y)&&!isObs(x,y)&&!unitAt(x,y); }); if(!d) break; m.x+=d[0]; m.y+=d[1]; faceToward(m,P); if(await rgSnareStep(m)) break; } }
@@ -6578,44 +6544,20 @@ const rgLure2=FAC((n,r)=>({t:'fn',f:async P=>{ const done=new Set(); for(let i=0
     const m=await ask(P,{kind:'mon',prompt:`Lure Whistle${n>1?'+':''}: ดึงศัตรูเข้าหาคุณ 2 ช่อง แล้วติด Mark${n>1?` (${i+1}/${n})`:''}`,options:pool,purpose:'rgMark',cancel:i>0?'ไม่เลือก':undefined}); if(!m) break; done.add(m.uid);
     log(`📯 Lure Whistle: ดึง ${m.name}`,'sys'); await rgPull(P,m,2); if(m.hp>0) await rgMark(P,m); } },ev:P=>rgLive().some(m=>dist(m,P)<=r)?3+(rgSnaresOf(P).length?1:0):-1}));
 ov('Lure Whistle|RS',[rgLure2(1,3)],[rgLure2(2,4)]);
-const rgCamo=FAC(k=>({t:'fn',f:async P=>{ const n=rgFarCnt(P); if(n) await gainShield(P,n*k); },ev:P=>{ const th=BOT.threat(P); const n=rgFarCnt(P)*k; return Math.min(n,th)*1.1+Math.max(0,n-th)*0.1; }}));
-// v1.1.102 USER: removed (no longer in the main sheet Ranger/Sharpshooter tab) — ov('Camouflage|RS',[rgCamo(3)],[rgCamo(5)]);
-const rgCalm=FAC((n,m)=>({t:'fn',f:async P=>{ P.calm={n,m}; log(`Calm Breath: การโจมตี [Projectile] ครั้งถัดไป +${m} ดาเมจถ้าเป้าติด Mark; ไม่ติด Mark: ${n?'+'+n+' ดาเมจ และ ':''}ติด Mark เป้าหมาย`,'sys'); },ev:P=>P.hand.some(h=>h.key!=='EXH'&&rgIsProjCard(P,h))?2.5:-1}));
-// v1.1.102 USER: removed (no longer in the main sheet Ranger/Sharpshooter tab) — ov('Calm Breath|RS',[rgCalm(0,4)],[rgCalm(0,7)]);
 function rgIsProjCard(P,h){ const d=DEF[h.key]; if(!d||d.type!=='attack') return false; const ops=h.up?d.opsU:d.opsN; return ops.some(o=>o.t==='atk'&&isProj(P,o)); }
-const rgNock=FAC(n=>({t:'fn',f:async(P,ctx)=>{ const pool=P.hand.filter(h=>h.key!=='EXH'&&h!==(ctx&&ctx.card)&&rgIsProjCard(P,h)); if(pool.length){ const ch=await ask(P,{kind:'card',prompt:`Nock & Draw: Power Up ${n} ให้การ์ดโจมตี [Projectile] ในมือ`,options:pool,purpose:'power'}); if(ch){ ch.pow=(ch.pow||0)+n; log(`${DEF[ch.key].name} ได้ Power +${n}`,'sys'); } } else log('Nock & Draw: ไม่มีการ์ดโจมตี [Projectile] ในมือ','warn'); },ev:P=>P.hand.some(h=>h.key!=='EXH'&&rgIsProjCard(P,h))?n*1.6:0}));
-/* v1.1.97 cyan redesign: Nock & Draw returns a [Projectile] Attack card from the discard pile to hand with Power Up */
-const rgNock2=FAC(n=>({t:'fn',f:async P=>{ const pool=P.discard.filter(h=>h.key!=='EXH'&&rgIsProjCard(P,h)); if(!pool.length){ log('Nock & Draw: ไม่มีการ์ดโจมตี [Projectile] ในกองทิ้ง','warn'); return; }
-    const ch=await ask(P,{kind:'card',prompt:`Nock & Draw: เลือกการ์ดโจมตี [Projectile] จากกองทิ้งขึ้นมือ (Power Up ${n})`,options:pool,purpose:'power'}); const c=ch&&pool.includes(ch)?ch:pool[0]; const i=P.discard.indexOf(c); if(i<0) return; P.discard.splice(i,1); c.pow=(c.pow||0)+n; P.hand.push(c); log(`Nock & Draw: ${DEF[c.key].name} กลับขึ้นมือ + Power ${n}`,'sys'); },
-  ev:P=>P.discard.some(h=>h.key!=='EXH'&&rgIsProjCard(P,h))?2+n*1.6:0}));
 /* v1.1.100 USER SHEET (Ranger sheet row 21): Nock & Draw = play 1 [Projectile] Attack card from your discard pile for free; upgraded: and it gains +4 damage. No draw, no Retain, no Power Up. */
 const rgNock3=FAC(plus=>({t:'fn',f:async P=>{ const pool=P.discard.filter(h=>h.key!=='EXH'&&rgIsProjCard(P,h)); if(!pool.length){ log('Nock & Draw: ไม่มีการ์ดโจมตี [Projectile] ในกองทิ้ง','warn'); return; }
     const ch=await ask(P,{kind:'card',prompt:`Nock & Draw: เลือกการ์ดโจมตี [Projectile] จากกองทิ้งเพื่อเล่นฟรี${plus?` (+${plus} ดาเมจ)`:''}`,options:pool,purpose:'free'}); const c=ch&&pool.includes(ch)?ch:pool[0]; const i=P.discard.indexOf(c); if(i<0) return; P.discard.splice(i,1);
     log(`🏹 Nock & Draw: เล่น ${DEF[c.key].name} จากกองทิ้งฟรี${plus?` +${plus} ดาเมจ`:''}`,'sys'); await playCard(P,c,{free:true,bonus:plus}); },
   ev:P=>P.discard.some(h=>h.key!=='EXH'&&rgIsProjCard(P,h))?4+plus:-1}));
 ov('Nock & Draw|RS',[rgNock3(0)],[rgNock3(4)]);
-// v1.1.102 USER: removed (no longer in the main sheet Ranger/Sharpshooter tab) — ov('Flick Arrow|RS',[rgPA(3,{tf:(P,m)=>!!m.mark}),{t:'move',min:0,n:1}],[rgPA(5,{tf:(P,m)=>!!m.mark}),{t:'move',min:0,n:2}]);
 /* v1.1.96 USER RULE: if the shot kills the target, the Snare may also go on the space where it died */
 const rgTrip=kill=>({after:async(P,m)=>{ const pos={x:m.x,y:m.y}; await rgPlaceSnare(P,DIRS.map(([dx,dy])=>({x:pos.x+dx,y:pos.y+dy})).concat(kill&&m.hp<=0?[{x:pos.x,y:pos.y}]:[]),{},`Tripwire Shot: วางบ่วงดัก (${rgSnareDmg(P,{})}) ข้างเป้าหมาย`); }});
 ov('Tripwire Shot|RS',[rgPA(3,rgTrip(0))],[rgPA(4,rgTrip(1))]); /* v1.1.97 sheet (green): normal side no longer allows the defeated target's space */
 ov('Barbed Arrow|RS',[rgPA(3,{dmgFor:(P,m,c,d)=>rgFar(P,m)?d+2:d})],[rgPA(4,{dmgFor:(P,m,c,d)=>rgFar(P,m)?d+3:d})]);
 const rgHarr={t:'fn',f:async P=>{ const cs=compsOf(P); if(!cs.length) return; const f=cs.length>1?await ask(P,{kind:'cell',prompt:'Harrier Shot: เลือกคู่หู 1 ตัว ให้ทำงานทันที (เดิน + แอคชัน)',options:cs,purpose:'rgCompPick'}):cs[0]; const ff=f&&cs.find(c=>c.x===f.x&&c.y===f.y); if(ff){ log(`Harrier Shot: ${ff.name} ทำงานทันที`,'sys'); await rgCompActOne(P,ff,false); } },ev:P=>compsOf(P).length?3:0};
 ov('Harrier Shot|RS',[rgPA(3),rgHarr],[rgPA(5),rgHarr]);
-const rgOpen=n=>({after:async(P,m,ctx)=>{ if(m.hp>0){ await rgMark(P,m); m.openB={pid:P.id,n}; log(`Opening Shot: การโจมตีครั้งถัดไปใส่ ${m.name} ในเทิร์นนี้ +${n}`,'sys'); } }});
-// v1.1.102 USER: removed (no longer in the main sheet Ranger/Sharpshooter tab) — ov('Opening Shot|RS',[rgPA(2,rgOpen(3))],[rgPA(3,rgOpen(5))]);
-const rgSpring=FAC(n=>({t:'fn',f:async P=>{ const ss=rgSnaresOf(P).filter(s=>rgLive().some(m=>dist(m,s)<=1)); if(!ss.length){ log('Spring the Trap: ไม่มีบ่วงของคุณที่มีศัตรูอยู่บน/ข้าง','warn'); return; }
-    const s=await ask(P,{kind:'cell',prompt:'Spring the Trap: เลือกบ่วงดักของคุณ',options:ss,purpose:'rgSnarePick'}); if(!s) return; const pool=rgLive().filter(m=>dist(m,s)<=1);
-    const m=await ask(P,{kind:'mon',prompt:`Spring the Trap: บ่วงทำงานใส่ศัตรู (+${n})`,options:pool,purpose:'rgHit',dmg:rgSnareDmg(P,s)+n}); if(!m) return; await rgTrigger(s,m,n); if(m.hp>0) await rgMark(P,m); },
-  ev:P=>{ const ss=rgSnaresOf(P).filter(s=>rgLive().some(m=>dist(m,s)<=1)); return ss.length?Math.max(...ss.map(s=>rgSnareDmg(P,s)))+n+1:-2; }}));
-/* v1.1.100 USER: removed (red in main sheet) — ov('Spring the Trap|RS',[rgSpring(3)],[rgSpring(6)]); */
-// v1.1.102 USER: removed (no longer in the main sheet Ranger/Sharpshooter tab) — ov("Hunter's Harvest|RS",[rgPA(P=>5+2*rgLive().filter(m=>m.mark).length)],[rgPA(P=>7+3*rgLive().filter(m=>m.mark).length)]);
 const rgFinScore=s=>rgLive().filter(m=>dist(m,s)===1).length; /* v1.1.102 sheet: adjacent only (no longer 'on or adjacent') */
-const rgFinale=FAC(n=>({t:'fn',f:async(P,ctx)=>{ let ss=rgSnaresOf(P); if(!ss.length){ log("Trapper's Finale: ไม่มีบ่วงดัก",'warn'); return; }
-    let pick=[]; if(ss.length<=n||rgBotLike(P)) pick=ss.slice().sort((x,y)=>rgFinScore(y)-rgFinScore(x)).slice(0,n);
-    else for(let i=0;i<n;i++){ const opts=rgSnaresOf(P).filter(s=>!pick.includes(s)); if(!opts.length) break; const c=await ask(P,{kind:'cell',prompt:`Trapper's Finale: เลือกบ่วงที่จะนำออก (${i+1}/${n})`,options:opts,purpose:'rgSnarePick',cancel:i>0?'พอแล้ว':undefined}); const s=c&&opts.find(o=>o.x===c.x&&o.y===c.y); if(!s) break; pick.push(s); }
-    pick=pick.filter(s=>rgFinScore(s)>0||ss.length<=n||!rgBotLike(P)); if(!pick.length) return; G.snares=G.snares.filter(s=>!pick.includes(s)); log(`💥 Trapper's Finale: นำบ่วงออก ${pick.length} อัน`,'hit');
-    const op={markOk:1,noWeak:1,snare:1}; for(const s of pick){ const d=rgSnareDmg(P,s); for(const m of rgLive().filter(m=>dist(m,s)<=1)) await hitMon(P,m,d,op,{}); } },
-  ev:P=>{ const sc=rgSnaresOf(P).map(rgFinScore).sort((x,y)=>y-x).slice(0,n); const k=sc.reduce((a,b)=>a+b,0); return k?k*rgSnareDmg(P,{})-sc.filter(x=>x>0).length*2:-3; }}));
 /* v1.1.97 cyan redesign: every own Snare triggers on each enemy on/adjacent to it and STAYS; Mark each enemy hit (+: +2 dmg) */
 const rgFinale2=FAC(x=>({t:'fn',f:async P=>{ const ss=rgSnaresOf(P).slice(); if(!ss.length){ log("Trapper's Finale: ไม่มีบ่วงดัก",'warn'); return; } log(`💥 Trapper's Finale: บ่วง ${ss.length} อันทำงาน`,'hit');
     for(const s of ss){ if(G.over) return; for(const m of rgLive().filter(m=>dist(m,s)===1)){ await rgTrigger(s,m,x,true); if(!G.snares.includes(s)) G.snares.push(s); if(m.hp>0) await rgMark(P,m,"Trapper's Finale"); } } },
@@ -6633,7 +6575,6 @@ const rgCache=FAC((r,mx,choose)=>({t:'fn',f:async P=>{ await rgPlaceSnare(P,rgWi
   ev:P=>rgSnareDmg(P,{})*0.5+Math.min(mx,rgSnaresOf(P).length+1,P.discard.length)*0.8}));
 ov("Hunter's Cache|RS",[rgCache(2,4,false)],[rgCache(3,6,true)]);
 
-// v1.1.102 USER: removed (no longer in the main sheet Ranger/Sharpshooter tab) — ov('Fade Back|RS',[{t:'move',min:0,n:2},{t:'shield',n:3},rgFade(99,3)],[{t:'move',min:0,n:3},{t:'shield',n:4},rgFade(99,6)]);
 ov('Caltrops|RS',[rgSnareOp(2,2,{})],[rgSnareOp(3,2,{})]);
 const rgReset=FAC(n=>({t:'fn',f:async P=>{ for(let i=0;i<n;i++){ const ss=rgSnaresOf(P); if(!ss.length) break; const s=await ask(P,{kind:'cell',prompt:`Reset the Trap: เลือกบ่วงที่จะย้าย${n>1?` (${i+1}/${n})`:''}`,options:ss,purpose:'rgSnarePick',forMove:1,cancel:'ไม่ย้าย'}); if(!s) break;
     const opts=rgWithin(P,99).filter(c=>rgEmptyP(P,c.x,c.y)); if(!opts.length) break; const c=await ask(P,{kind:'cell',prompt:'Reset the Trap: เลือกช่องว่าง (ที่ใดก็ได้)',options:opts,purpose:'rgMoveTo'}); if(!c) break; s.x=c.x; s.y=c.y; log(`🪢 ย้ายบ่วงไป (${c.x+1},${c.y+1})`,'sys'); } },ev:P=>rgSnaresOf(P).length?1:0}));
@@ -6734,7 +6675,6 @@ for (const c of D.cards){
 /* v1.1.88 Trapline 'Exhaust.' (design note: once per room) = removed after play until room end (this game's Exhaust is a junk card, so it is NOT added) */
 for(const k in DEF){ if(DEF[k].name==='Trapline'&&DEF[k].box==='RS'){ DEF[k].fN.remove=true; DEF[k].fU.remove=true; } }
 DEF.EXH={key:'EXH',name:'Exhaust',th:'การ์ดเหนื่อย — จ่าย 3 ชาร์ด เพื่อนำออกจากมือ (กลับไปกองเหนื่อย)',uth:'',en:'Pay 3, Remove this card from your hand.',type:'exhaust',cost:3,ucost:3,rar:'-',opsN:[],opsU:[],fN:{},fU:{}};
-const cdef = c => DEF[c.key];
 
 const ITEMS_IMPL = new Set(['Thornvine Buckler','Goldbriar Buckler','Duskthorn Lance','Gloomspike Lance','Bluesteel Cuirass','Wingcrest Ward','Wildhide Jerkin','Frostline Javelin','Violet Trident','Ravenwing Cloak','Spectrum Sigil','Savage Protector','Ruby Sigil','Archangel\'s Edge','Soul of Mystiyra','Obsidian Horned Aegis','Serenity Plume','Mystic\'s Corona','Sentinel\'s Bulwark','Shard Rifle','Grove Guardian\'s Bulwark','Dawnbringer Gauntlet','Divine Beaconstaff','Champion Cape','Crimson Bulwark','Magician\'s Marvel','Voidborn Gauntlet','Dawnfeather Helm','Crimson Shard','Swiftness Boots','Vanguard\'s Plate','Phantom Edge','Dynamite','Boomstick Flintlock','Dawnbringer Axe','Guardian\'s Bulwark','Seraphic Vestment','Valor Guard Exalted','Duskshade Visor','Chainflame Glaive','Divine Protector\'s Staff','Enchanted Wand','Infernal Bulwark','Kunai','Saint Costume','Demon Barrier','Mana Seal Core','Resonance Sigil','Burnout Sigil','Sorcerer’s Override','Blood Catalyst','Mana Rebound','Wave Catalyst','Life Crystal','Flame Orb','Pushional','Wand Helpzing','Elixir of Immortality','Resonance Prism']);
 ['Staff of Nocturne','Briarstrike Axe',"Storm's Reach",'Twilight Piercer','This is a Book','Spellbound','Mystic Index',"Spellweaver's Grimoire",'Shardforge','Grand Trinity','Axiom of Nothingness'].forEach(n=>ITEMS_IMPL.add(n));
@@ -6799,7 +6739,6 @@ const CARD_SLOTS={'Riposte':[['cnt',1,1]],'Show Must Go On':[['cnt',1,2]],'Hamme
  'Wound Pact':[['show',1,1],['per',1,2]],'Bulwark Shot':[['per',1,1],['div',1,1]],'Waste to Power':[['per',null,1]],'Double Blade':[['k',2,2]],'Tackle':[['less',null,1]]};
 const COST_SLOTS=new Set(['fc','less','cond']);
 const SLOT_LBL2={cnt:'จำนวน (ใบ/ครั้ง)',turns:'จำนวนเทิร์น',cond:'เงื่อนไข (จำนวนศัตรู)',less:'ลดค่าร่าย',fc:'ค่าร่ายเมื่อเป็นใบแรก',spree:'ค่าร่ายเมื่อกลับเข้ามือ',min:'ผลักขั้นต่ำ',max:'ผลักสูงสุด',mult:'ตัวคูณดาเมจ',times:'จำนวนครั้งที่เล่น',per:'อัตราต่อหน่วย',tox:'พิษเมื่อเดินผ่าน',show:'จำนวนการ์ดที่แสดง',div:'Shield ต่อหน่วย',k:'จำนวนเป้าหมาย'};
-const SLOT_LBL={dmg:'ดาเมจ',sh:'Shield',hp:'เสีย HP',shard:'Shard',draw:'จั่ว',str:'Strength',cri:'โบนัสคริ',push:'ผลักเพิ่ม (ช่อง)',cnt:'จำนวน',cond:'เงื่อนไข (จำนวน Monster)',gain:'Mana ที่ได้',disc:'จำนวนการ์ดที่ทิ้ง',cost:'Mana ที่จ่าย',pay:'Shard ที่จ่าย'};
 const manaMax=P=>hasItem(P,'Mana Seal Core')?4:CFG.manaMax;
 const dirName=d=>({'0,-1':'⬆ ขึ้น','1,0':'➡ ขวา','0,1':'⬇ ลง','-1,0':'⬅ ซ้าย'})[d.join(',')];
 function log(msg,cls=''){ G.log.push({msg,cls}); if(G.log.length>500)G.log.shift(); if(!HEADLESS&&!SIM.on) UI.logAdd(msg,cls); }
@@ -6879,7 +6818,6 @@ async function toRemove(P,c){
   const qa=bv(P,'Quick Arm',1,2); if(qa){ const n=await pickCount(P,0,qa,{name:'ใบ',prompt:`Quick Arm: จั่วกี่ใบ? (สูงสุด ${qa})`,prev:i=>`จั่ว ${i} ใบ`}); if(n) draw(P,n); } /* v1.1.78 'draw up to' */
 }
 function cardValue(c){ const d=DEF[c.key]; if(c.key==='EXH') return -5; const r={Starter:1,Common:2,Uncommon:3,Rare:4}[d.rar]||1; return r+(c.up?1:0)+(d.type==='attack'?1:0)+(d.disabled?-9:0); }
-function bestOf(arr){ let b=null,bs=-99; for(const c of arr){ if(c.key==='EXH')continue; const s=cardValue(c); if(s>bs){bs=s;b=c;} } return b; }
 
 /* ---------- resources ---------- */
 async function gainShield(P,n,raw){
@@ -7055,7 +6993,7 @@ async function hitMon(P,m,dmg,op,ctx){ if(ctx&&m) (ctx.hitU=ctx.hitU||new Set())
     if(weak){ cri+=op.weakCri||0; cri+=bv(P,'Precision',2,3); }
     if(onEdge(P)) cri+=bv(P,'Snipe',1,2);
     if(!P.hitTurn.has(m.uid)) cri+=bv(P,'Teasing',1,2);
-    cri+=rgCri(P,m,op,ctx);
+
     if(cri) { const c=await rollCri(P,cri,m,ctx); d+=c; log(`🎲 ทอยคริ ${cri} ลูก: +${c}`,'sys'); }
     if(ctx.double) d*=(ctx.double===true?2:ctx.double);
   }
@@ -7565,7 +7503,7 @@ async function doAttack(P,op,ctx){
     if(!m||m.hp<=0) return 0;
     if(isWeak(P,m,op)) ctx.weak=true;
     P.perfectNow=false;
-    const k0=m.killed; let dd=dmg; if(op.dmgFor) dd=op.dmgFor(P,m,ctx,dmg); ctx.wasMarked=!!m.mark; ctx.preDist=dist(m,P); ctx.curT=m; if(op.after) ctx._openSelf=null; const r=await hitMon(P,m,dd,hop,ctx); /* v1.1.99 FIX: consume the Mark AFTER the hit so that Mark's +1 still applies to this hit */ if(op.consume&&ctx.wasMarked&&m.mark){ rgUnmark1(m); log(`💘 ${m.name}: ใช้ 1 Mark (Heartseeker)`,'sys'); } if(op.after) await op.after(P,m,ctx,r);
+    const k0=m.killed; let dd=dmg; if(op.dmgFor) dd=op.dmgFor(P,m,ctx,dmg); ctx.wasMarked=!!m.mark; ctx.preDist=dist(m,P); ctx.curT=m; const r=await hitMon(P,m,dd,hop,ctx); /* v1.1.99 FIX: consume the Mark AFTER the hit so that Mark's +1 still applies to this hit */ if(op.consume&&ctx.wasMarked&&m.mark){ rgUnmark1(m); log(`💘 ${m.name}: ใช้ 1 Mark (Heartseeker)`,'sys'); } if(op.after) await op.after(P,m,ctx,r);
     if(m.killed&&m.killed!==k0){ ctx.killed=true; /* v1.1.72: defeated by THIS hit (Bone: also while it becomes undying) */ if(P.perfectNow) ctx.perfect=true; if(op.onKill) await op.onKill(P); if(op.spree) ctx.toHand=true; if(op.onPerfect&&P.perfectNow) await op.onPerfect(P); }
     else {
       const dirTo=[Math.sign(m.x-P.x),Math.sign(m.y-P.y)]; if(dirTo[0]&&dirTo[1]) dirTo[1]=0;
@@ -8352,7 +8290,7 @@ function lineClear(a,b){ if(a.x!==b.x&&a.y!==b.y) return false; const dx=Math.si
    stored as a path reference, RNG state (RS.s/RS.n) + UID + CFG settings included. Checkpoint G.ck tells runGame where to resume:
    {at:'rest'} start of a room's Rest/Market · {at:'battle',i,newRound} before hero i's turn (i=players.length → monster phase) ·
    {at:'turn',i} inside hero i's turn waiting for an action (manual save). */
-const SAVE_VER=1, APP_VER='1.1.107', SAVE_KEY='pd_save';
+const SAVE_VER=1, APP_VER='1.1.108', SAVE_KEY='pd_save';
 let _SPATH=null;
 function _staticPaths(){ if(_SPATH) return _SPATH; _SPATH=new Map();
   const roots={D:typeof D!=='undefined'?D:null,DEF:typeof DEF!=='undefined'?DEF:null,MON,DUNGEONS,MARKET,STARTER,CLASSBOX,ITEMS:typeof ITEMS!=='undefined'?ITEMS:null};
@@ -8957,8 +8895,6 @@ window.addEventListener('keydown',e=>{ if((e.ctrlKey||e.metaKey)&&!e.shiftKey&&(
 UI.deckOut=function(P,n,k){ k=k==null?1:k; const d=document.createElement('div'); d.className='deckOut';
   d.innerHTML=`<div class="doCards"><span>🂠</span><span>🂠</span><span>🂠</span></div><div class="doTitle">Deck หมด!</div><div class="doSub">${esc(P.name)}: สับกองทิ้ง ${n} ใบใหม่ <b>+${k} การ์ดเหนื่อย (Exhaust)</b></div><div class="doLeft">😮‍💨 กองเหนื่อยเหลือ ${P.exhaust}${P.exhaust<exhNeed()?' — ⚠ สับครั้งหน้าแพ้ทันที!':P.exhaust<2*exhNeed()?' — ระวัง! เหลือไม่ถึง '+exhNeed()+' ใบ = แพ้':''}</div>`;
   ($('#center')||document.body).appendChild(d); try{SND.play('warn');}catch(_){} setTimeout(()=>d.classList.add('out'),2300); setTimeout(()=>d.remove(),2800); };
-const PIPS={1:[5],2:[1,9],3:[1,5,9],4:[1,3,7,9],5:[1,3,5,7,9],6:[1,3,4,6,7,9]};
-const dieFace=f=>`<div class="pips">${[1,2,3,4,5,6,7,8,9].map(k=>`<i class="${PIPS[f].includes(k)?'on':''}"></i>`).join('')}</div>`;
 UI.rollDie=function(P,face,val,i,n,note,o){ if(Array.isArray(face)) return UI.rollDice(P,face,val,note,o||{}); face=face+1;
   return new Promise(res=>{ const ov=document.createElement('div'); ov.className='diceOv'; const human=!P.bot;
     ov.innerHTML=`<div class="diceBox"><div class="diceT">🎲 ทอยเต๋าคริ ${n>1?`(${i+1}/${n})`:''} — ${esc(P.name)}${note?`<br><small>${esc(note)}</small>`:''}</div>
@@ -11420,7 +11356,7 @@ if(!HEADLESS){
     for(const s of S){ const el=document.querySelector(`#cells .cell[data-k="${key(s.x,s.y)}"]`); if(!el) continue; el.classList.add('rgsnare'); el.querySelectorAll('.rgsn').forEach(e=>e.remove());
       const o=heroes().find(h=>h.id===s.pid)||G.players.find(h=>h.id===s.pid); const nm=o?o.name:'';
       el.insertAdjacentHTML('beforeend',`<span class="rgsn">🪢${ownerN>1?`<b>${esc(ini(nm))}</b>`:''}</span>`);
-      el.title=`🪢 บ่วงดัก (Snare) ของ ${nm}\nศัตรูที่เข้าช่องนี้: ดาเมจ ${typeof rgSnareDmg==='function'?rgSnareDmg(G.players.find(p=>p.id===s.pid),s):4}${s.poison?' ☠'+s.poison:''}${s.stun?' 💫Stun':''}${s.mark?' 🎯Mark':''}${s.push?' ผลัก '+s.push:''}${s.net?' หยุดเดิน (Net)':''} แล้วบ่วงหายไป\nถ้าเดินเข้ามาในเทิร์นของมัน: จบเทิร์นทันที / Enemy moving in on its turn ends its turn\nฮีโร่ไม่โดนบ่วง วางใต้ตัวฮีโร่ของคุณได้ / Heroes are unaffected; can be placed under your own hero`; }
+      el.title=`🪢 บ่วงดัก (Snare) ของ ${nm}\nศัตรูที่เข้าช่องนี้: ดาเมจ ${typeof rgSnareDmg==='function'?rgSnareDmg(G.players.find(p=>p.id===s.pid),s):4}${s.poison?' ☠'+s.poison:''}${s.stun?' 💫Stun':''}${s.mark?' 🎯Mark':''}${s.push?' ผลัก '+s.push:''} แล้วบ่วงหายไป\nถ้าเดินเข้ามาในเทิร์นของมัน: จบเทิร์นทันที / Enemy moving in on its turn ends its turn\nฮีโร่ไม่โดนบ่วง วางใต้ตัวฮีโร่ของคุณได้ / Heroes are unaffected; can be placed under your own hero`; }
     /* v1.1.96: Snare under a hero -> 🪢 badge on the hero token (cell icon is hidden by the figure) */
     document.querySelectorAll('#toks .tok.hero').forEach(el=>{ el.querySelectorAll('.rgsnh').forEach(e=>e.remove()); const k=el.dataset.k; if(S.some(s=>key(s.x,s.y)===k)){ el.insertAdjacentHTML('beforeend','<span class="rgsnh" title="บ่วงดักใต้ฮีโร่ / Snare under hero">🪢</span>'); } });
     document.querySelectorAll('#toks .tok.mon .rgmk').forEach(e=>e.remove());
