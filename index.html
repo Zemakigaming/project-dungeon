@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 <html lang="th"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Project Dungeon v1.1.109</title>
+<title>Project Dungeon v1.1.110</title>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=Kanit:wght@400;600&family=Sarabun:wght@400;600&display=swap" rel="stylesheet">
 <style>
 :root{--bg:#141820;--pan:#1f2531;--pan2:#283040;--ink:#e8ecf3;--mut:#9aa6b8;--gold:#f3c45b;--atk:#e0564f;--trk:#4fa3e0;--buf:#9b6be0;--exh:#666}
@@ -6479,6 +6479,21 @@ async function rgCompActOne(P,f,tick){ if(G.over||!f||f.hp<=0) return; const nm=
 /* v1.1.97 Bear Guard: an enemy attack on a hero adjacent to a Bear hits the Bear instead (upgraded: -2) */
 function rgBearGuard(target){ if(!target||target.isComp||target.isMon) return null; return liveComps().find(c=>c.cname==='Bear Companion'&&dist(c,target)===1)||null; }
 async function rgCompAct(P){ for(const f of compsOf(P).slice()){ if(G.over) return; await rgCompActOne(P,f,true); } }
+/* v1.1.110 USER RULE (Thongchai 2026-12-18): companions act DURING your turn, interleaved between card plays, instead of only at end of turn.
+   Each of your companions may be activated once per turn, at any time between card plays (the action loop only offers actions between resolutions).
+   Activation = rgCompActOne without the end-of-turn Poison tick (Poison still ticks once at end of turn, as before). Player picks which companion and when.
+   [interpretation] A companion not activated by end of turn activates automatically then (rgEndTurn), so nothing is lost; a companion placed this turn may be activated this turn
+   (it acted at end of the turn it was placed before). Harrier Shot's "acts once now" is a card effect and does not use up the once-per-turn activation (as before, it was extra).
+   f.actTok = the owner-turn token in which the companion was activated. */
+const compTok=P=>G.room+':'+G.round+':'+(P.roomTurn||0);
+const compUsed=(P,f)=>!!f&&f.actTok===compTok(P);
+const compsReady=P=>compsOf(P).filter(f=>!compUsed(P,f));
+async function rgCompActivate(P,uid){ const rd=compsReady(P); if(G.over||!rd.length) return false; let f=null;
+  if(uid){ f=rd.find(x=>x.uid===uid); if(!f) return false; }
+  else if(rd.length===1) f=rd[0];
+  else { const ch=await ask(P,{kind:'cell',prompt:'🐾 เลือกคู่หูที่จะสั่งให้ทำงาน (เดิน + แอคชัน)',options:rd,purpose:'rgCompPick',cancel:'ยกเลิก'}); if(!ch) return false; f=rd.find(x=>x.uid===ch.uid)||rd.find(x=>x.x===ch.x&&x.y===ch.y); if(!f) return false; }
+  f.actTok=compTok(P); log(`${f.ic} ${P.name} สั่ง ${f.cname}${f.up?'+':''} ทำงาน (ระหว่างเทิร์น)`,'sys');
+  await rgCompActOne(P,f,false); return true; }
 /* enemy hits a companion (called from monAttack) */
 async function compTakeMonHit(m,f,dmg,def){ await compHurt(f,dmg); if(f.hp<=0) return;
   if(def&&def.poison) f.poison=(f.poison||0)+def.poison; if(def&&def.stun) f.stun=1;
@@ -6490,7 +6505,10 @@ async function rgStartTurn(P){ P.apexHit=false; P.frostUsed=false; P.blueUsed=fa
   if(hasItem(P,'Gloomspike Lance')){ const pool=rgLive(); if(pool.length){ const far=pool.reduce((a,b)=>dist(b,P)>dist(a,P)?b:a); await rgMark(P,far,'Gloomspike Lance'); } } /* v1.1.102 sheet (cyan): start of EACH turn (was: each room) */
   if(buffLv(P,'Apex Predator')) await rgPickMark(P,rgLive,1,'Apex Predator: ติด Mark ศัตรู 1 ตัว',true);
   await rgStartTurn102(P); }
-async function rgEndTurn(P){ await rgCompAct(P); }
+async function rgEndTurn(P){ /* v1.1.110: companions already activated this turn only take their end-of-turn Poison tick; the others act now as before */
+  for(const f of compsOf(P).slice()){ if(G.over) return; if(f.hp<=0) continue;
+    if(compUsed(P,f)){ if(f.poison>0){ log(`☠ ${f.name} เสีย HP จากพิษ ${f.poison}`,'bad'); const pz=f.poison; f.poison--; await compHurt(f,pz); } }
+    else await rgCompActOne(P,f,true); } }
 async function rgBlue(P,ox,oy,adjBefore){ if(!hasItem(P,'Bluesteel Cuirass')||P.blueUsed||!adjBefore.size) return; const left=allMons().filter(m=>adjBefore.has(m.uid)&&m.hp>0&&dist(m,P)>1); if(!left.length) return;
   if(!rgEmpty(ox,oy)) return; P.blueUsed=true; G.snares.push({x:ox,y:oy,pid:P.id}); log(`Bluesteel Cuirass: วางบ่วงดัก (${rgSnareDmg(P,{})}) ที่ช่องเดิม`,'sys'); }
 const rgDirAway=(m,P)=>{ const dx=m.x-P.x,dy=m.y-P.y; return Math.abs(dx)>=Math.abs(dy)?[Math.sign(dx)||1,0]:[0,Math.sign(dy)]; };
@@ -7951,6 +7969,7 @@ async function doAction(P,act){
   if(act.type==='play'){ const c=P.hand.find(h=>h.uid===act.uid); if(!c||!playable(P,c)) return; if(act.staff&&!staffOK(P,c)) act.staff=false; await playCard(P,c,{marcel:act.marcel,staff:act.staff}); }
   else if(act.type==='move'){ if(P.shard<CFG.moveCost) return; P.shard-=CFG.moveCost; P.shardSpent+=CFG.moveCost; /* v1.1.21 rulebook: pay 2 Shard = move 1 tile; repeatable while Shards last; Skip refunds; move effects/pickups/facing via stepMoves */ const _oi={skip:!P.bot,obsIn:obsStepOK(P)}; if(!moveCells(P,1,1,_oi).length){ P.shard+=CFG.moveCost;P.shardSpent-=CFG.moveCost; log(`${P.name} เดินไม่ได้ — ไม่มีช่องว่างติดกัน (ไม่เสีย Shard)`,'warn'); return; } log(`👣 ${P.name} จ่าย ${CFG.moveCost} Shard เพื่อเดิน 1 ช่อง`,'sys'); const m=await stepMoves(P,1,1,_oi); if(!m){P.shard+=CFG.moveCost;P.shardSpent-=CFG.moveCost; log(`↩ ยกเลิกการเดิน — คืน ${CFG.moveCost} Shard`,'sys');} }
   else if(act.type==='mtok'){ if(P.mtok<=0) return; P.mtok--; const m=await stepMoves(P,1,1); if(!m) P.mtok++; }
+  else if(act.type==='comp'){ await rgCompActivate(P,act.uid); } /* v1.1.110 companion activation between card plays */
   else if(act.type==='storm'){ if(!hasItem(P,"Storm's Reach")||P.stormUsed) return; P.stormUsed=true; const t=await pickCards(P,P.hand.slice(),2,"Storm's Reach: เลือกการ์ดที่จะทิ้ง (สูงสุด 2) แล้วจั่วเท่าจำนวน",'storm'); t.forEach(c=>{P.hand.splice(P.hand.indexOf(c),1);P.discard.push(c);}); if(t.length){ log(`🌪 Storm's Reach: ทิ้ง ${t.length} จั่ว ${t.length}`,'sys'); await draw(P,t.length);} }
   else if(act.type==='jom'){ const l=buffLv(P,'Just One More'); if(!l||P.jomUsed>=jomMax(P)) return; const o=P.removed.filter(c=>c.key!=='EXH'&&!DEF[c.key].disabled&&playable(P,c)); if(!o.length) return;
     const ch=await ask(P,{kind:'card',prompt:'Just One More: เลือกการ์ดจากกองรีมูฟเพื่อเล่น (จ่ายค่าร่ายปกติ)',options:o,purpose:'free',cancel:'ยกเลิก'}); if(!ch) return; if(!playable(P,ch)){ log(`⛔ Just One More: ${DEF[ch.key].name} เล่นไม่ได้ (${blockReason(P,ch)}) — ไม่เสียทรัพยากร`,'sys'); if(!HEADLESS&&!P.bot) UI.alertC(blockReason(P,ch)); return; } P.jomUsed++; P.removed.splice(P.removed.indexOf(ch),1); await playCard(P,ch,{}); }
@@ -8131,6 +8150,10 @@ const BOT = {
       if(bestC&&(P.kites||0)<2){ P.kites=(P.kites||0)+1; P._kite=true; return {type:P.mtok>0?'mtok':'move'}; }
     }
     P.kites=0;
+    /* v1.1.110 bots: when nothing else is worth doing, activate each unused companion (one per loop) before ending the turn —
+       same moment they acted before v1.1.110 (after all card plays), so no regression. */
+    if(!best&&typeof compsReady==='function'&&!inObs(P)){ const rd=compsReady(P); if(rd.length){
+      return {type:'comp',uid:rd[0].uid}; } }
     return best||{type:'end'};
   },
   cellScore(P,c,atkOps){
@@ -8269,7 +8292,7 @@ function hiddenChanged(fp){ const now=hiddenFP().split('|'), was=fp.split('|');
   const a=was[3].split(','), b=now[3].split(','); for(let i=0;i<a.length;i++){ const [d0,l0]=a[i].split(':').map(Number), [d1,l1]=(b[i]||'0:0').split(':').map(Number); if(d1<d0||l1<l0) return true; } return false; }
 function clearUndo(why){ UNDO.snap=null; UNDO.label=''; UNDO.blocked=why||''; }
 function undoLabel(P,a){ if(a.type==='play'){ const c=P.hand.concat(P.discard,P.removed,P.buffs,P.deck).find(c=>c.uid===a.uid); return 'เล่นการ์ด '+(c?DEF[c.key].name:''); }
-  return ({move:'เดิน 1 ช่อง',mtok:'ใช้ Move Token',evelyn:'Evelyn เล่นการ์ดบนกอง',storm:"Storm's Reach",jom:'Just One More',adapt:'Adaptive Fight',alcMS:'Alchemy',alcSM:'Alchemy',drain:'Hand Drain',cycle:'Mana Cycle'})[a.type]||a.type; }
+  return ({move:'เดิน 1 ช่อง',mtok:'ใช้ Move Token',evelyn:'Evelyn เล่นการ์ดบนกอง',storm:"Storm's Reach",jom:'Just One More',adapt:'Adaptive Fight',alcMS:'Alchemy',alcSM:'Alchemy',drain:'Hand Drain',cycle:'Mana Cycle',comp:'สั่งคู่หูทำงาน'})[a.type]||a.type; }
 
 /* v1.1.4 bot Mana choice: score +1 on each number of the card, spend on the best one (ignore -1 except to land an exact Perfect Kill isn't modelled) */
 BOT.manaPick=function(P,c,ops,fields,maxM,mult,rate){ rate=rate||1; /* v1.1.86: non-Magic use costs 2 Mana -> bots need a stronger reason */
@@ -8290,7 +8313,7 @@ function lineClear(a,b){ if(a.x!==b.x&&a.y!==b.y) return false; const dx=Math.si
    stored as a path reference, RNG state (RS.s/RS.n) + UID + CFG settings included. Checkpoint G.ck tells runGame where to resume:
    {at:'rest'} start of a room's Rest/Market · {at:'battle',i,newRound} before hero i's turn (i=players.length → monster phase) ·
    {at:'turn',i} inside hero i's turn waiting for an action (manual save). */
-const SAVE_VER=1, APP_VER='1.1.109', SAVE_KEY='pd_save';
+const SAVE_VER=1, APP_VER='1.1.110', SAVE_KEY='pd_save';
 let _SPATH=null;
 function _staticPaths(){ if(_SPATH) return _SPATH; _SPATH=new Map();
   const roots={D:typeof D!=='undefined'?D:null,DEF:typeof DEF!=='undefined'?DEF:null,MON,DUNGEONS,MARKET,STARTER,CLASSBOX,ITEMS:typeof ITEMS!=='undefined'?ITEMS:null};
@@ -8589,7 +8612,8 @@ const UI={
        ${buffLv(P,'Alchemy')?`<button data-x="alcMS" ${P.mana>=1?'':'disabled'}>⚗ 1 Mana→1 Shard</button><button data-x="alcSM" ${P.shard>=1?'':'disabled'}>⚗ 1 Shard→1 Mana</button>`:''}
        ${buffLv(P,'Hand Drain')?`<button data-x="drain" ${P.hand.length>=bn(P,'Hand Drain','disc',2,2)?'':'disabled'}>💧 Hand Drain (ทิ้ง ${bn(P,'Hand Drain','disc',2,2)} → ${bn(P,'Hand Drain','gain',1,1)} Mana)</button>`:''}
        ${buffLv(P,'Mana Cycle')?`<button data-x="cycle" ${P.mana>=bn(P,'Mana Cycle','cost',2,1)?'':'disabled'}>🔄 Mana Cycle (${bn(P,'Mana Cycle','cost',2,1)} Mana → จั่ว 1)</button>`:''}
-       <label class="cfTog" title="แสดงหน้าต่างยืนยันก่อนเล่นการ์ดทุกครั้ง (กันกดพลาด)"><input type="checkbox" id="aConfirm" ${UI.confirmOn()?'checked':''}><span class="sw"></span>ยืนยันก่อนเล่นการ์ด</label><button id="aUndo" class="undoB" ${UNDO.snap?'':'disabled'} title="${UNDO.snap?'ย้อนกลับ: '+esc(UNDO.label)+' (Ctrl+Z)':esc(UNDO.blocked||'ยังไม่มีการกระทำให้ย้อนกลับ')}">↶ ย้อนกลับ</button><button id="aEnd" class="end">⏭ จบเทิร์น</button>`;
+       <label class="cfTog" title="แสดงหน้าต่างยืนยันก่อนเล่นการ์ดทุกครั้ง (กันกดพลาด)"><input type="checkbox" id="aConfirm" ${UI.confirmOn()?'checked':''}><span class="sw"></span>ยืนยันก่อนเล่นการ์ด</label>${(()=>{ if(typeof compsOf!=='function') return ''; const all=compsOf(P); if(!all.length) return ''; const rd=compsReady(P); const ino=typeof inObs==='function'&&inObs(P); return `<button id="aComp" class="compB" ${rd.length&&!ino?'':'disabled'} title="${esc(ino?OBS_MSG:rd.length?'สั่งคู่หู 1 ตัวทำงานตอนนี้ (เดิน + แอคชัน) — แทรกระหว่างการเล่นการ์ดได้ ตัวละ 1 ครั้งต่อเทิร์น · คลิกที่ตัวคู่หูบนกระดานก็ได้ · ตัวที่ยังไม่ได้สั่งจะทำงานเองเมื่อจบเทิร์น':'คู่หูทุกตัวทำงานไปแล้วในเทิร์นนี้')} · ${all.map(f=>f.ic+' '+f.cname.replace(' Companion','')+(f.up?'+':'')+(rd.includes(f)?' พร้อม':' ✓')).join(' · ')}">🐾 คู่หู <b>${rd.length}/${all.length}</b>${rd.length?' <span class="compIcons">'+rd.map(f=>f.ic).join('')+'</span>':''}</button>`; })()}
+       <button id="aUndo" class="undoB" ${UNDO.snap?'':'disabled'} title="${UNDO.snap?'ย้อนกลับ: '+esc(UNDO.label)+' (Ctrl+Z)':esc(UNDO.blocked||'ยังไม่มีการกระทำให้ย้อนกลับ')}">↶ ย้อนกลับ</button><button id="aEnd" class="end">⏭ จบเทิร์น</button>`;
       acts.querySelectorAll('[data-x]').forEach(b=>b.onclick=()=>this.resolveAction({type:b.dataset.x}));
       if($('#aStaff')) $('#aStaff').onchange=e=>{this.staff=e.target.checked;};
       $('#aMove').onclick=()=>this.resolveAction({type:'move'});
@@ -8597,6 +8621,7 @@ const UI={
       if($('#aEve')) $('#aEve').onclick=()=>{ if(P.deck[0]&&P.deck[0].key==='EXH'&&typeof EVEX!=='undefined') EVEX.open(P); else this.resolveAction({type:'evelyn'}); };
       if($('#aMarcel')) $('#aMarcel').onchange=e=>{this.marcel=e.target.checked;};
       $('#aEnd').onclick=()=>this.resolveAction({type:'end'});
+      if($('#aComp')) $('#aComp').onclick=()=>this.resolveAction({type:'comp'});
       $('#aUndo').onclick=()=>this.undo(); $('#aConfirm').onchange=e=>UI.setConfirm(e.target.checked);
     } else acts.innerHTML=G.active&&G.active.bot?'<i>CPU กำลังคิด…</i>':'';
   },
@@ -8791,7 +8816,7 @@ UI.renderBoard=function(){
   /* v1.1.92 companion figures with HP */
   for(const f of (typeof liveComps==='function'?liveComps():[])){ const ow=G.players.find(p=>p.id===f.pid); const pct=f.hp/f.maxhp*100;
     const spC=UI.sprFor?UI.sprFor(f.uid,f.cname,fixFace(f)):sprOf(f.cname,fixFace(f)); place(f.uid,f,(spC?UI.sprHTML(spC,f.cname,'n'):`<div class="compF">${f.ic}</div>`)+`<div class="face" style="${fpos(fixFace(f))}">${arrow(fixFace(f))}</div><div class="hpH h ${pct<=30?'low':''}" data-tip-hp="${f.hp}/${f.maxhp}"><span>${f.hp}</span></div><div class="compHp">${f.hp}/${f.maxhp}</div>${f.poison?`<div class="compSt">☠${f.poison}</div>`:''}${f.stun?'<div class="compSt" style="left:2px">💫</div>':''}`,
-      ['comp','p'+(ow?ow.id:0),spC?'sprite':'',spC?(f.cname==='Hawk Companion'?'sz-s':'sz-n'):'',hl.has(key(f.x,f.y))&&req&&req.kind==='cell'?'tgt':''],`${f.ic} ${f.cname}${f.up?'+':''} ของ ${ow?ow.name:''}\nHP ${f.hp}/${f.maxhp} · เดิน ${f.mv}\nศัตรูมองเป็นสมาชิกทีมฮีโร่ (โจมตีได้) · ฮีโร่เดินผ่านได้แต่หยุดทับไม่ได้`); }
+      ['comp','p'+(ow?ow.id:0),spC?'sprite':'',spC?(f.cname==='Hawk Companion'?'sz-s':'sz-n'):'',hl.has(key(f.x,f.y))&&req&&req.kind==='cell'?'tgt':'',(typeof compUsed==='function'&&G.active&&G.active.id===f.pid&&!G.active.bot&&G.phase==='battle'&&UI.pending&&!req)?(compUsed(G.active,f)?'compDone':'compReady'):''],`${f.ic} ${f.cname}${f.up?'+':''} ของ ${ow?ow.name:''}\nHP ${f.hp}/${f.maxhp} · เดิน ${f.mv}\nศัตรูมองเป็นสมาชิกทีมฮีโร่ (โจมตีได้) · ฮีโร่เดินผ่านได้แต่หยุดทับไม่ได้${(typeof compUsed==='function'&&G.active&&G.active.id===f.pid&&G.phase==='battle')?(compUsed(G.active,f)?'\n✓ ทำงานแล้วในเทิร์นนี้':'\n🐾 ยังไม่ได้ทำงานในเทิร์นนี้ — คลิกเพื่อสั่งให้ทำงาน'):''}`); }
   toks.querySelectorAll('.tok').forEach(el=>{ if(!seen.has(el.dataset.id)){ if(!el.classList.contains('dying')){ el.classList.add('dying'); if(UI.fxDeath) UI.fxDeath(el); const pv=this.prevHp[el.dataset.id]; if(pv>0){ const [x,y]=el.dataset.k.split(',').map(Number); this.floatAt({x,y},'💥','dmg'); } setTimeout(()=>el.remove(),450); } } });
 };
 UI.floatAt=function(u,txt,cls){ const fx=$('#fx'); if(!fx) return; const f=document.createElement('div'); f.className='bfloat '+cls; f.textContent=txt; f.style.left=(u.x*this.cellPx+this.cellPx/2)+'px'; f.style.top=(u.y*this.cellPx+this.cellPx*0.25)+'px'; fx.appendChild(f); setTimeout(()=>f.remove(),1200); };
@@ -9077,7 +9102,7 @@ if(typeof document!=='undefined'){
 /* ===== v1.1.10 token tray / Shard / Coin tooltips (rulebook-sourced; flagged if not in rulebook) ===== */
 KW.push({id:'Coin',en:'Coins?',th:'เหรียญ',def:"ได้ 2 Coins เลือกใช้ได้ Heal 5, Trash 1 Card, Upgrade การ์ด 1 ใบ, ซื้อการ์ด Action, ซื้อ Item หรือเอาการ์ด Basic Action Card ของอาชีพเรา 1 ใบ ฟรี (ดูวิธีการใช้ Market Board ได้ที่หน้า…)",enDef:'Currency for the Rest-Phase Market (Heal 5, Trash, Upgrade, buy card/Item). Prices rise each use.',rb:true}); kwBuildRe();
 /* v1.1.91 Ranger keywords */
-KW.push({id:'Companion',en:'Companions?',th:'คู่หู',def:'การ์ด Buff: เมื่อเล่น วางตัวคู่หูบนช่องว่างที่ติดกับคุณ (คุณเลือกช่องเอง; ไม่มีช่องว่าง = เล่นไม่ได้); มีได้หลายตัว; ทุกครั้งที่จบเทิร์นของคุณ คุณบังคับคู่หูเดินได้สูงสุดตามค่า เดิน (คุณเลือกเองว่าไปไหน; เดินปกติ ยกเว้นเหยี่ยวที่เดินผ่านได้ทุกช่อง) แล้วใช้แอคชันของมัน (ถ้ามี); มี HP ตามที่การ์ดระบุ; ศัตรูมองเป็นสมาชิกทีมฮีโร่และโจมตีได้; ขวางศัตรู ฮีโร่เดินผ่านได้แต่หยุดทับไม่ได้; ไม่รับโล่/ฮีล; ตาย = การ์ด Buff ลงกอง Remove; จบห้องออกจากกระดาน',enDef:'Buff: when played, place its figure on an empty space adjacent to you (you choose; no empty space = cannot play). Any number allowed. At the end of each of your turns you may move it up to its Move (you choose where; walking, except the Hawk, which moves through any space), then it uses its Action (if it has one). HP as printed. Enemies treat it as a hero-team member and can attack it; it blocks enemies; heroes pass through but cannot stop on it; no Shields/healing; when it dies its Buff card goes to your Remove pile; leaves the board at room end',rb:true},
+KW.push({id:'Companion',en:'Companions?',th:'คู่หู',def:'การ์ด Buff: เมื่อเล่น วางตัวคู่หูบนช่องว่างที่ติดกับคุณ (คุณเลือกช่องเอง; ไม่มีช่องว่าง = เล่นไม่ได้); มีได้หลายตัว; ระหว่างเทิร์นของคุณ คุณสั่งคู่หูแต่ละตัวทำงานได้ 1 ครั้ง เมื่อไรก็ได้ระหว่างการเล่นการ์ด: สั่งให้เดินได้สูงสุดตามค่า เดิน (คุณเลือกเองว่าไปไหน; เดินปกติ ยกเว้นเหยี่ยวที่เดินผ่านได้ทุกช่อง) แล้วใช้แอคชันของมัน (ถ้ามี); คู่หูที่ยังไม่ได้สั่งเมื่อจบเทิร์นของคุณจะทำงานเองตอนนั้น; มี HP ตามที่การ์ดระบุ; ศัตรูมองเป็นสมาชิกทีมฮีโร่และโจมตีได้; ขวางศัตรู ฮีโร่เดินผ่านได้แต่หยุดทับไม่ได้; ไม่รับโล่/ฮีล; ตาย = การ์ด Buff ลงกอง Remove; จบห้องออกจากกระดาน',enDef:'Buff: when played, place its figure on an empty space adjacent to you (you choose; no empty space = cannot play). Any number allowed. During your turn you may activate each of your Companions once, at any time between card plays: you may move it up to its Move (you choose where; walking, except the Hawk, which moves through any space), then it uses its Action (if it has one). A Companion you have not activated by the end of your turn activates then. HP as printed. Enemies treat it as a hero-team member and can attack it; it blocks enemies; heroes pass through but cannot stop on it; no Shields/healing; when it dies its Buff card goes to your Remove pile; leaves the board at room end',rb:true},
  {id:'Mark',en:'Mark(?:ed|s)?',th:'ติด Mark',def:'ศัตรูที่ติด Mark รับความเสียหาย +1 ต่อ Mark ทุกครั้งที่โดนฮีโร่ตี (การโจมตี, บ่วงดัก, คู่หู); ติดซ้อนได้ (แต่ละ Mark +1); การ์ดที่ใช้/ลบ Mark เอาออกทีละ 1; หายเมื่อตาย หรือจบห้อง; การย้าย Mark ไม่ถือเป็นการติด Mark ใหม่',enDef:'A Marked enemy takes +1 damage per Mark from every hero hit (attacks, Snares, Companions). Marks stack; cards that consume/remove a Mark take 1 at a time; gone on death or at room end. Moving a Mark is not applying a new Mark.',rb:true},
  {id:'Snare',en:'Snares?',th:'บ่วงดัก',def:'วางบนช่องว่างในระยะที่ระบุ หรือบนช่องที่ฮีโร่ของคุณยืนอยู่ (ใต้ตัวคุณ) หรือช่องที่มีไอเทมบนพื้นได้ (ไอเทมยังเก็บได้ตามปกติ) ทำงานเมื่อศัตรูเข้ามาในช่อง (เดินหรือโดนผลัก/ดึง) แล้วหายไป; ศัตรูที่เดินเข้าบ่วงในเทิร์นของมันจะจบเทิร์นทันที (หยุดเดินและไม่ทำอะไรต่อ) หลังผลของบ่วง; ฮีโร่ไม่ทำให้บ่วงทำงาน; ไม่นับเป็นการโจมตี; บ่วงทุกอันสร้างความเสียหาย 4 หน่วย (การ์ด Buff และ Rhodan เพิ่มได้); วางได้ไม่จำกัดจำนวน',enDef:'Placed on an empty space in range, or on your own hero\'s space (under you), or on a floor pickup (the pickup can still be collected); triggers when an enemy enters it (walk or push/pull), then is removed. An enemy that moves into a Snare on its own turn ends its turn immediately (stops moving, takes no further action) after the Snare effect. Heroes never trigger it; not an Attack. Every Snare deals 4 damage (Buff cards and Rhodan add to it). No limit on how many you can have.',rb:true},
  {id:'Far',en:'Far',th:'ไกล(?=:)',def:'เป้าหมายอยู่ห่างจากคุณ 2 ช่องขึ้นไป',enDef:'The target is 2+ spaces away from you.',rb:true}); kwBuildRe();
@@ -9390,6 +9415,19 @@ const _go=UI.gameOver; UI.gameOver=function(){ const r=_go.apply(this,arguments)
 (function(){ if(typeof document==='undefined') return; const st=document.createElement('style'); st.textContent=`.tok.comp{pointer-events:none}.tok.comp .compF{position:absolute;inset:12%;display:flex;align-items:center;justify-content:center;font-size:calc(var(--cs,48px)*0.5);border-radius:50%;background:radial-gradient(#3a5a2a,#1a2a12);border:2px solid #9be27a;box-shadow:0 2px 6px #000;font-size:26px}
 .tok.comp .compHp{position:absolute;left:50%;bottom:-6px;transform:translateX(-50%);font-size:11px;font-weight:700;line-height:13px;padding:0 4px;border-radius:7px;background:linear-gradient(#4caf50,#1b5e20);color:#fff;border:1px solid #c8f7c5;white-space:nowrap;z-index:3}
 .tok.comp .hpH{display:none}.tok.comp .compSt{position:absolute;right:0;top:0;font-size:11px;z-index:3}.tok.comp.tgt .compF{box-shadow:0 0 0 3px #ffd34a,0 0 12px #ffb400}.tok.comp.sprite .compHp{bottom:-2px}.tok.comp.sprite .sring{box-shadow:0 0 0 2px #9be27acc,0 0 8px #9be27a88}.tok.comp.sprite.tgt img.spr{filter:drop-shadow(0 0 3px #ffd34a) drop-shadow(0 0 7px #ffb400)}`; document.head.appendChild(st); })();
+
+/* v1.1.110: click/tap your own companion figure on the board (while waiting for your action, no prompt open) = activate it now.
+   Companion tokens have pointer-events:none, so resolve the board cell from the pointer (UI.cellAt handles the perspective board). */
+if(typeof document!=='undefined') document.addEventListener('click',e=>{ try{ if(typeof UI==='undefined'||!UI.pending||UI.askReq||UI.confirming||!G||G.phase!=='battle') return; const P=G.active; if(!P||P.bot||typeof compsReady!=='function') return;
+  const bd=document.getElementById('board'); if(!bd||!bd.contains(e.target)||e.detail===0) return;
+  let k=null; const c=UI.cellAt&&UI.cellAt(e.clientX,e.clientY); if(c&&inB(c.x,c.y)) k=key(c.x,c.y); const t=e.target.closest('[data-k]'); if((!k||!compAt(...k.split(',').map(Number)))&&t) k=t.dataset.k;
+  if(!k) return; const [x,y]=k.split(',').map(Number); const f=compsReady(P).find(c=>c.x===x&&c.y===y); if(!f) return;
+  if(typeof inObs==='function'&&inObs(P)){ log('⛔ '+OBS_MSG,'warn'); return; }
+  UI.resolveAction({type:'comp',uid:f.uid}); }catch(_){} });
+if(typeof document!=='undefined'){ const st=document.createElement('style'); st.textContent=`#aComp.compB{background:linear-gradient(#3f7d3a,#24501f);border-color:#9be27a;color:#f1ffe9;font-weight:700}#aComp.compB:disabled{opacity:.55;filter:grayscale(.4)}
+.tok.comp.compReady:after{content:'';position:absolute;inset:2px;border-radius:50%;border:2px dashed #9be27a;animation:compReadyPulse 1.4s ease-in-out infinite;pointer-events:none;z-index:1}
+@keyframes compReadyPulse{0%,100%{opacity:.45}50%{opacity:1}}
+.tok.comp.compDone{filter:saturate(.75)}`; (document.head||document.documentElement).appendChild(st); }
 
 /* ===================== v1.1.32 Online play (2 computers, P2P room code) =====================
    Same approach as GEMM Quest's lobby (read-only study of GEMM_QUEST_v4.1.10.html): PeerJS (bundled inline, so no CDN needed),
